@@ -13,7 +13,7 @@ import numpy as np
 import rasterio
 import pandas as pd
 
-from config import BAND_ORDER, REGION_BBOX
+from config import BAND_ORDER, REGION_BBOX, REQUIRED_BANDS, OPTIONAL_BANDS
 
 
 def load_satellite_image(filepath):
@@ -44,9 +44,20 @@ def load_satellite_image(filepath):
             if band_index <= src.count:
                 band_data = src.read(band_index).astype(np.float32)
                 bands[band_name] = band_data
+            elif band_name in OPTIONAL_BANDS:
+                print(f"  ℹ️  Optional band '{band_name}' not present "
+                      f"(image has {src.count} bands) — skipping.")
             else:
                 print(f"  ⚠ Warning: Band '{band_name}' (index {band_index}) not found. "
                       f"Image has {src.count} bands.")
+
+    missing = [b for b in REQUIRED_BANDS if b not in bands]
+    if missing:
+        raise ValueError(
+            f"Satellite image {os.path.basename(filepath)} has only {len(bands)} usable band(s); "
+            f"missing required band(s) {missing}. Expected a stack in the order "
+            f"{list(BAND_ORDER)} (Sentinel-2 B02, B03, B04, B08[, B11])."
+        )
 
     print(f"  ✅ Loaded satellite image: {os.path.basename(filepath)}")
     print(f"     Dimensions: {width} x {height} pixels")

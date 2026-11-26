@@ -55,6 +55,10 @@ BAND_ORDER = {
     "nir":   4,   # Band 8 (B08) — 842 nm  — 10m (Near-Infrared)
     "swir":  5,   # Band 11 (B11) — 1610 nm — 20m (Short-Wave Infrared, optional)
 }
+# Bands the pipeline cannot run without (RGB composite, NDVI, NDWI)
+REQUIRED_BANDS = ("blue", "green", "red", "nir")
+# Bands that are used if present but may be missing
+OPTIONAL_BANDS = ("swir",)
 
 # ──────────────────────────────────────────────────────────────
 # ESA WORLDCOVER — PRETRAINED ML MODEL CONFIGURATION

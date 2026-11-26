@@ -113,7 +113,7 @@ def save_classification_map(classification, output_path=None):
                        label=RULEBASED_LAND_CLASS_LABELS[k])
         for k in sorted(RULEBASED_LAND_CLASS_LABELS.keys())
     ]
-    ax.legend(handles=patches, loc="lower right", fontsize=10, framealpha=0.9,
+    ax.legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=10, framealpha=0.9,
               title="Land Classes (Rule-Based)", title_fontsize=11)
 
     ax.set_title("Land Classification — Rule-Based (NDVI Thresholds)",
@@ -156,7 +156,7 @@ def save_ml_landcover_map(ml_classification, output_path=None):
             mpatches.Patch(color=ML_LAND_CLASS_COLORS[k],
                            label=ML_LAND_CLASS_LABELS[k])
         )
-    ax.legend(handles=patches, loc="lower right", fontsize=9, framealpha=0.9,
+    ax.legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=9, framealpha=0.9,
               title="Land Cover (ML — ESA WorldCover)", title_fontsize=10)
 
     ax.set_title(
@@ -218,7 +218,7 @@ def save_fused_map(fused_classification, ml_classification=None, output_path=Non
                 continue
             patches.append(mpatches.Patch(color=ML_LAND_CLASS_COLORS[k],
                                           label=ML_LAND_CLASS_LABELS[k]))
-        axes[1].legend(handles=patches, loc="lower right", fontsize=8,
+        axes[1].legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=8,
                        framealpha=0.9, title="Land Cover Classes", title_fontsize=9)
         axes[1].set_title("Fused Classification\n(ML + NDVI/NDWI Refinement)",
                           fontsize=13, fontweight="bold", color="#1a6e2e")
@@ -239,7 +239,7 @@ def save_fused_map(fused_classification, ml_classification=None, output_path=Non
             mpatches.Patch(color="#1e2836", label="Unchanged (ML = Fused)"),
             mpatches.Patch(color="#ff6b35", label="Refined by NDVI/NDWI"),
         ]
-        axes[2].legend(handles=diff_patches, loc="lower right", fontsize=9,
+        axes[2].legend(handles=diff_patches, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=9,
                        framealpha=0.9)
 
         fig.suptitle(
@@ -257,7 +257,7 @@ def save_fused_map(fused_classification, ml_classification=None, output_path=Non
             for k in sorted(ML_LAND_CLASS_LABELS.keys())
             if np.count_nonzero(fused_classification == k) > 0
         ]
-        ax.legend(handles=patches, loc="lower right", fontsize=9, framealpha=0.9,
+        ax.legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=9, framealpha=0.9,
                   title="Fused Land Cover (ML + Indices)", title_fontsize=10)
         ax.set_title("Fused Land-Cover Map — ML + Spectral Index Refinement",
                      fontsize=14, fontweight="bold")
@@ -313,7 +313,7 @@ def save_recommendation_map(classification, zone_df, grid_size=50, output_path=N
         mpatches.Patch(color=colors_pri[2], label="Medium Priority"),
         mpatches.Patch(color=colors_pri[3], label="High Priority — Immediate Action"),
     ]
-    ax.legend(handles=patches, loc="lower right", fontsize=10, framealpha=0.9,
+    ax.legend(handles=patches, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4, fontsize=10, framealpha=0.9,
               title="Greening Intervention Priority", title_fontsize=11)
 
     ax.set_title("Recommended Greening Interventions — Priority Map",
