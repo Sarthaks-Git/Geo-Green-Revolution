@@ -45,10 +45,10 @@ def load_satellite_image(filepath):
                 band_data = src.read(band_index).astype(np.float32)
                 bands[band_name] = band_data
             elif band_name in OPTIONAL_BANDS:
-                print(f"  ℹ️  Optional band '{band_name}' not present "
+                print(f"  [INFO] Optional band '{band_name}' not present "
                       f"(image has {src.count} bands) — skipping.")
             else:
-                print(f"  ⚠ Warning: Band '{band_name}' (index {band_index}) not found. "
+                print(f"  [WARN] Warning: Band '{band_name}' (index {band_index}) not found. "
                       f"Image has {src.count} bands.")
 
     missing = [b for b in REQUIRED_BANDS if b not in bands]
@@ -59,7 +59,7 @@ def load_satellite_image(filepath):
             f"{list(BAND_ORDER)} (Sentinel-2 B02, B03, B04, B08[, B11])."
         )
 
-    print(f"  ✅ Loaded satellite image: {os.path.basename(filepath)}")
+    print(f"  [OK] Loaded satellite image: {os.path.basename(filepath)}")
     print(f"     Dimensions: {width} x {height} pixels")
     print(f"     Bands loaded: {list(bands.keys())}")
 
@@ -92,7 +92,7 @@ def normalize_bands(bands_dict):
         if np.nanmax(data) > 1.0:
             # Sentinel-2 reflectance scaling: values are 0–10000
             normalized[name] = np.clip(data / 10000.0, 0.0, 1.0)
-            print(f"     Normalized '{name}' band (max was {np.nanmax(data):.0f} → scaled to 0–1)")
+            print(f"     Normalized '{name}' band (max was {np.nanmax(data):.0f} -> scaled to 0–1)")
         else:
             normalized[name] = np.clip(data, 0.0, 1.0)
     return normalized
@@ -127,7 +127,7 @@ def load_climate_data(filepath):
     if missing:
         raise ValueError(f"Climate CSV is missing required columns: {missing}")
 
-    print(f"  ✅ Loaded climate data: {os.path.basename(filepath)}")
+    print(f"  [OK] Loaded climate data: {os.path.basename(filepath)}")
     print(f"     Zones: {len(df)}, Columns: {list(df.columns)}")
 
     return df
@@ -151,7 +151,7 @@ def create_rgb_composite(bands_dict):
     blue = bands_dict.get("blue")
 
     if red is None or green is None or blue is None:
-        print("  ⚠ Cannot create RGB composite — missing bands.")
+        print("  [WARN] Cannot create RGB composite — missing bands.")
         return None
 
     # Stack and apply a simple contrast stretch
@@ -219,7 +219,7 @@ def clip_raster_to_aoi(data, profile, bbox=None):
     col_end = min(data.shape[1], int(col_end) + 1)
 
     if row_start >= row_end or col_start >= col_end:
-        print("  ⚠ AOI clip resulted in empty region, returning original data.")
+        print("  [WARN] AOI clip resulted in empty region, returning original data.")
         return data, profile
 
     clipped = data[row_start:row_end, col_start:col_end]
@@ -269,5 +269,5 @@ def align_worldcover_to_satellite(wc_data, wc_profile, sat_shape, sat_profile):
     col_idx = np.linspace(0, wc_data.shape[1] - 1, sat_shape[1]).astype(int)
     aligned = wc_data[np.ix_(row_idx, col_idx)]
 
-    print(f"     Aligned WorldCover from {wc_data.shape} → {sat_shape}")
+    print(f"     Aligned WorldCover from {wc_data.shape} -> {sat_shape}")
     return aligned

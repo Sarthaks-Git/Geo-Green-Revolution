@@ -115,5 +115,5 @@ if not inserted:
 with open(NB_PATH, "w", encoding="utf-8") as f:
     json.dump(nb, f, indent=1, ensure_ascii=False)
 
-print(f"✅ Patched: {NB_PATH}")
+print(f"[OK] Patched: {NB_PATH}")
 print(f"   Added Step 7 launch cell ({len(nb['cells'])} total cells now)")

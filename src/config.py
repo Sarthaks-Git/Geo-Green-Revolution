@@ -76,7 +76,7 @@ OPTIONAL_BANDS = ("swir",)
 # Overall accuracy: ~75% globally.
 # Source: https://esa-worldcover.org/
 #
-# Original 11 classes → Remapped to 7 project classes
+# Original 11 classes -> Remapped to 7 project classes
 # ──────────────────────────────────────────────────────────────
 WORLDCOVER_CLASS_MAP = {
     # ESA_value: (project_class_id, project_label)
@@ -86,11 +86,11 @@ WORLDCOVER_CLASS_MAP = {
     40:  (4, "Cropland"),            # Cropland
     50:  (5, "Built-up"),            # Built-up
     60:  (6, "Bare / Sparse"),       # Bare / sparse vegetation
-    70:  (6, "Bare / Sparse"),       # Snow and Ice → treat as bare (N/A in Sehore)
+    70:  (6, "Bare / Sparse"),       # Snow and Ice -> treat as bare (N/A in Sehore)
     80:  (7, "Water"),               # Permanent water bodies
-    90:  (3, "Grassland"),           # Herbaceous wetland → classify as grassland
-    95:  (3, "Grassland"),           # Mangroves → classify with grassland
-    100: (3, "Grassland"),           # Moss and lichen → grassland
+    90:  (3, "Grassland"),           # Herbaceous wetland -> classify as grassland
+    95:  (3, "Grassland"),           # Mangroves -> classify with grassland
+    100: (3, "Grassland"),           # Moss and lichen -> grassland
 }
 
 # ML-based land-cover class labels (from WorldCover)
@@ -122,11 +122,11 @@ ML_LAND_CLASS_COLORS = {
 # Adjust these based on your region's characteristics
 # ──────────────────────────────────────────────────────────────
 NDVI_THRESHOLDS = {
-    "water":            (-1.0, 0.0),    # NDVI < 0   → Water bodies
-    "built_up":         (0.0,  0.12),   # 0.0–0.12   → Built-up / Urban
-    "barren":           (0.12, 0.25),   # 0.12–0.25  → Barren / Sparse land
-    "moderate_veg":     (0.25, 0.45),   # 0.25–0.45  → Moderate vegetation
-    "dense_veg":        (0.45, 1.0),    # > 0.45     → Dense vegetation / Forest
+    "water":            (-1.0, 0.0),    # NDVI < 0   -> Water bodies
+    "built_up":         (0.0,  0.12),   # 0.0–0.12   -> Built-up / Urban
+    "barren":           (0.12, 0.25),   # 0.12–0.25  -> Barren / Sparse land
+    "moderate_veg":     (0.25, 0.45),   # 0.25–0.45  -> Moderate vegetation
+    "dense_veg":        (0.45, 1.0),    # > 0.45     -> Dense vegetation / Forest
 }
 
 # Rule-based class labels (kept for comparison with ML output)
@@ -156,7 +156,7 @@ LAND_CLASS_COLORS = RULEBASED_LAND_CLASS_COLORS
 # NDWI = (Green - NIR) / (Green + NIR)
 # ──────────────────────────────────────────────────────────────
 NDWI_WATER_THRESHOLD = 0.1   # Pixels with NDWI > 0.1 are water
-# NOTE: Lowered from 0.3 → 0.1 for semi-arid regions (Sehore/MP).
+# NOTE: Lowered from 0.3 -> 0.1 for semi-arid regions (Sehore/MP).
 # Pure deep-water NDWI > 0.3, but turbid/shallow/mixed-pixel water
 # bodies like Jamonia Dam typically show NDWI 0.1–0.3. Using 0.1
 # ensures they are caught by both K-Means labeling and NDWI refinement.

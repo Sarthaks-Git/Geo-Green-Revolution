@@ -9,10 +9,10 @@ Approach:
   - Crops Google Maps UI elements before processing
   - Applies morphological cleanup for precision
   - Draws color-coded precision contour outlines:
-       GREEN  → Vegetation
-       BROWN  → Barren / Fallow land
-       RED    → Built-up / Urban
-       BLUE   → Water bodies
+       GREEN  -> Vegetation
+       BROWN  -> Barren / Fallow land
+       RED    -> Built-up / Urban
+       BLUE   -> Water bodies
 """
 
 import cv2
@@ -124,7 +124,7 @@ def _classify_pixels(img_bgr):
         (H >= 90) & (H <= 130) &
         (S >= 10) & (S <= 40) &
         (V >= 80) & (V <= 200) &
-        (~water_mask)   # ← critical: don't steal water pixels
+        (~water_mask)   # <- critical: don't steal water pixels
     )
     labels[buildup_mask | bluegrey_mask] = 2
 

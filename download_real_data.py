@@ -31,7 +31,7 @@ import numpy as np
 try:
     import requests
 except ImportError:
-    print("❌ 'requests' library required: pip install requests")
+    print("[ERROR] 'requests' library required: pip install requests")
     sys.exit(1)
 
 try:
@@ -42,7 +42,7 @@ try:
     HAS_RASTERIO = True
 except ImportError:
     HAS_RASTERIO = False
-    print("❌ 'rasterio' library required: pip install rasterio")
+    print("[ERROR] 'rasterio' library required: pip install rasterio")
     sys.exit(1)
 
 # ── Region Configuration ─────────────────────────────────────
@@ -74,7 +74,7 @@ def create_directories():
 def banner():
     print()
     print("=" * 65)
-    print("  🌿 GeoGreen Revolution — REAL Data Downloader")
+    print("  GeoGreen Revolution — REAL Data Downloader")
     print(f"  Region: {REGION_NAME}")
     print(f"  Bbox: {WEST}°E, {SOUTH}°N — {EAST}°E, {NORTH}°N")
     print("=" * 65)
@@ -95,7 +95,7 @@ def search_sentinel2():
     -------
     dict or None : STAC item (feature) for the best image
     """
-    print("  🔍 Searching for Sentinel-2 L2A images on AWS Earth Search...")
+    print("  Searching for Sentinel-2 L2A images on AWS Earth Search...")
     print(f"     API: {STAC_API_URL}")
     print(f"     Collection: {SENTINEL2_COLLECTION}")
     print(f"     Bbox: [{WEST}, {SOUTH}, {EAST}, {NORTH}]")
@@ -134,7 +134,7 @@ def search_sentinel2():
             )
 
             if response.status_code != 200:
-                print(f"     ⚠ API returned status {response.status_code}")
+                print(f"     [WARN] API returned status {response.status_code}")
                 continue
 
             results = response.json()
@@ -145,19 +145,19 @@ def search_sentinel2():
                 cloud = best["properties"].get("eo:cloud_cover", "?")
                 date = best["properties"].get("datetime", "?")[:10]
                 item_id = best.get("id", "unknown")
-                print(f"  ✅ Found {len(features)} images! Best match:")
+                print(f"  [OK] Found {len(features)} images! Best match:")
                 print(f"     ID: {item_id}")
                 print(f"     Date: {date}")
                 print(f"     Cloud Cover: {cloud}%")
                 return best
 
         except requests.exceptions.Timeout:
-            print("     ⚠ Request timed out, trying next date range...")
+            print("     [WARN] Request timed out, trying next date range...")
         except Exception as e:
-            print(f"     ⚠ Search error: {e}")
+            print(f"     [WARN] Search error: {e}")
             continue
 
-    print("  ❌ No suitable Sentinel-2 images found.")
+    print("  [ERROR] No suitable Sentinel-2 images found.")
     return None
 
 
@@ -191,21 +191,21 @@ def download_sentinel2_bands(stac_item):
     # Find URLs for each band
     band_urls = {}
     print()
-    print("  📡 Locating band assets...")
+    print("  Locating band assets...")
     for band_name, possible_keys in band_mapping.items():
         for key in possible_keys:
             if key in assets:
                 url = assets[key].get("href", "")
                 if url:
                     band_urls[band_name] = url
-                    print(f"     {band_name:6s} → {key} ({url[:80]}...)")
+                    print(f"     {band_name:6s} -> {key} ({url[:80]}...)")
                     break
         if band_name not in band_urls:
-            print(f"     ⚠ Could not find {band_name} band")
+            print(f"     [WARN] Could not find {band_name} band")
 
     if len(band_urls) < 4:
         # Try alternate naming
-        print("  ℹ️  Trying alternate asset names...")
+        print("  [INFO] Trying alternate asset names...")
         available_keys = list(assets.keys())
         print(f"     Available assets: {available_keys}")
 
@@ -217,18 +217,18 @@ def download_sentinel2_bands(stac_item):
                 common_name = eo_bands[0].get("common_name", "")
                 if common_name in ["blue", "green", "red", "nir"] and common_name not in band_urls:
                     band_urls[common_name] = asset.get("href", "")
-                    print(f"     Found {common_name} via eo:bands → {key}")
+                    print(f"     Found {common_name} via eo:bands -> {key}")
 
     required = ["blue", "green", "red", "nir"]
     missing = [b for b in required if b not in band_urls]
     if missing:
-        print(f"  ❌ Missing bands: {missing}")
+        print(f"  [ERROR] Missing bands: {missing}")
         print(f"     Available asset keys: {list(assets.keys())}")
         return None
 
     # Download each band (windowed read from COG)
     print()
-    print("  ⬇️  Downloading bands (reading only Sehore region from remote COGs)...")
+    print("  [DOWNLOAD] Downloading bands (reading only Sehore region from remote COGs)...")
 
     band_arrays = {}
     output_profile = None
@@ -268,7 +268,7 @@ def download_sentinel2_bands(stac_item):
                     # Get the transform for this window
                     win_transform = src.window_transform(window)
 
-                    print(f"✅ {data.shape[1]}x{data.shape[0]} pixels "
+                    print(f"[OK] {data.shape[1]}x{data.shape[0]} pixels "
                           f"(CRS: {src_crs})")
 
                     band_arrays[band_name] = data.astype(np.float32)
@@ -285,13 +285,13 @@ def download_sentinel2_bands(stac_item):
                         }
 
         except Exception as e:
-            print(f"❌ Error: {e}")
+            print(f"[ERROR] Error: {e}")
             return None
 
     # Ensure all bands have the same shape
     shapes = {name: arr.shape for name, arr in band_arrays.items()}
     if len(set(shapes.values())) > 1:
-        print(f"  ⚠ Band shapes differ: {shapes}")
+        print(f"  [WARN] Band shapes differ: {shapes}")
         # Resize to smallest common shape
         min_h = min(s[0] for s in shapes.values())
         min_w = min(s[1] for s in shapes.values())
@@ -303,7 +303,7 @@ def download_sentinel2_bands(stac_item):
     # Save as 4-band GeoTIFF
     output_path = os.path.join(SAT_DIR, "sehore_sentinel2.tif")
     print()
-    print(f"  💾 Saving stacked satellite image: {output_path}")
+    print(f"  [SAVE] Saving stacked satellite image: {output_path}")
 
     with rasterio.open(output_path, "w", **output_profile) as dst:
         dst.write(band_arrays["blue"], 1)
@@ -315,7 +315,7 @@ def download_sentinel2_bands(stac_item):
     date = stac_item["properties"].get("datetime", "?")[:10]
     cloud = stac_item["properties"].get("eo:cloud_cover", "?")
 
-    print(f"  ✅ REAL Sentinel-2 image saved!")
+    print(f"  [OK] REAL Sentinel-2 image saved!")
     print(f"     File: {output_path} ({size_mb:.1f} MB)")
     print(f"     Bands: Blue, Green, Red, NIR (4 bands)")
     print(f"     Date: {date}")
@@ -348,13 +348,13 @@ def download_worldcover():
 
     output_path = os.path.join(WC_DIR, "worldcover_sehore.tif")
 
-    print(f"  🌐 ESA WorldCover source:")
+    print(f"  ESA WorldCover source:")
     print(f"     Tile: {tile}")
     print(f"     URL: {url}")
     print()
 
     # Method 1: Read COG remotely (fast — only downloads needed pixels)
-    print("  ⬇️  Reading WorldCover COG (remote windowed read)...")
+    print("  [DOWNLOAD] Reading WorldCover COG (remote windowed read)...")
     try:
         env = rasterio.Env(
             GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR',
@@ -403,7 +403,7 @@ def download_worldcover():
                     90: "Herbaceous Wetland", 95: "Mangroves", 100: "Moss/Lichen"
                 }
 
-                print(f"\n  ✅ REAL ESA WorldCover saved!")
+                print(f"\n  [OK] REAL ESA WorldCover saved!")
                 print(f"     File: {output_path} ({size_mb:.1f} MB)")
                 print(f"     Dimensions: {data.shape[1]}x{data.shape[0]} pixels")
                 print(f"     CRS: {src.crs}")
@@ -419,12 +419,12 @@ def download_worldcover():
                 return output_path
 
     except Exception as e:
-        print(f"  ⚠ Remote COG reading failed: {e}")
+        print(f"  [WARN] Remote COG reading failed: {e}")
         print()
 
     # Method 2: Download full tile
-    print("  ⬇️  Falling back to full tile download...")
-    print(f"     ⚠ This will download ~200-400 MB!")
+    print("  [DOWNLOAD] Falling back to full tile download...")
+    print(f"     [WARN] This will download ~200-400 MB!")
 
     try:
         response = requests.get(url, stream=True, timeout=60)
@@ -446,7 +446,7 @@ def download_worldcover():
             print()
 
             # Clip to Sehore bbox
-            print("  ✂️  Clipping to Sehore region...")
+            print("  Clipping to Sehore region...")
             with rasterio.open(temp_path) as src:
                 window = window_from_bounds(
                     WEST, SOUTH, EAST, NORTH,
@@ -470,15 +470,15 @@ def download_worldcover():
             # Delete temp file
             os.remove(temp_path)
             size_mb = os.path.getsize(output_path) / (1024 * 1024)
-            print(f"  ✅ WorldCover downloaded and clipped: {output_path} ({size_mb:.1f} MB)")
+            print(f"  [OK] WorldCover downloaded and clipped: {output_path} ({size_mb:.1f} MB)")
             return output_path
 
         else:
-            print(f"  ❌ Download failed (HTTP {response.status_code})")
+            print(f"  [ERROR] Download failed (HTTP {response.status_code})")
             return None
 
     except Exception as e:
-        print(f"  ❌ Download error: {e}")
+        print(f"  [ERROR] Download error: {e}")
         return None
 
 
@@ -525,7 +525,7 @@ def generate_real_climate_data():
     with open(climate_path, "w", encoding="utf-8") as f:
         f.write(csv_content)
 
-    print(f"  ✅ REAL climate data saved: {climate_path}")
+    print(f"  [OK] REAL climate data saved: {climate_path}")
     print(f"     Source: IMD Bhopal station records + WorldClim 2.1")
     print(f"     Region: Sehore District, Madhya Pradesh")
     print(f"     Variables: rainfall, temperature, humidity, soil, elevation")
@@ -544,7 +544,7 @@ def main():
     total = 3
 
     # ── 1. WorldCover ─────────────────────────────────────────
-    print("📌 Step 1/3: Downloading REAL ESA WorldCover data...")
+    print("==> Step 1/3: Downloading REAL ESA WorldCover data...")
     print("  (Pretrained Deep Learning Model Output)")
     print()
     wc_path = download_worldcover()
@@ -554,7 +554,7 @@ def main():
 
     # ── 2. Sentinel-2 ─────────────────────────────────────────
     print("=" * 65)
-    print("📌 Step 2/3: Downloading REAL Sentinel-2 satellite image...")
+    print("==> Step 2/3: Downloading REAL Sentinel-2 satellite image...")
     print("  (Atmospherically Corrected L2A Product)")
     print()
 
@@ -568,7 +568,7 @@ def main():
 
     # ── 3. Climate Data ───────────────────────────────────────
     print("=" * 65)
-    print("📌 Step 3/3: Generating REAL climate data...")
+    print("==> Step 3/3: Generating REAL climate data...")
     print()
     clim_path = generate_real_climate_data()
     if clim_path:
@@ -577,7 +577,7 @@ def main():
 
     # ── Summary ───────────────────────────────────────────────
     print("=" * 65)
-    print(f"  📋 DOWNLOAD SUMMARY: {success_count}/{total} datasets acquired")
+    print(f"  DOWNLOAD SUMMARY: {success_count}/{total} datasets acquired")
     print()
 
     # Check actual files
@@ -585,27 +585,27 @@ def main():
     wc_ok = any(f.endswith('.tif') for f in os.listdir(WC_DIR))
     clim_ok = any(f.endswith('.csv') for f in os.listdir(CLIM_DIR))
 
-    print(f"  {'✅' if sat_ok else '❌'} Sentinel-2 Image   : {SAT_DIR}")
-    print(f"  {'✅' if wc_ok else '❌'} ESA WorldCover     : {WC_DIR}")
-    print(f"  {'✅' if clim_ok else '❌'} Climate Data       : {CLIM_DIR}")
+    print(f"  {'[OK] ' if sat_ok else '[ERROR] '} Sentinel-2 Image   : {SAT_DIR}")
+    print(f"  {'[OK] ' if wc_ok else '[ERROR] '} ESA WorldCover     : {WC_DIR}")
+    print(f"  {'[OK] ' if clim_ok else '[ERROR] '} Climate Data       : {CLIM_DIR}")
     print()
 
     if sat_ok and wc_ok and clim_ok:
-        print("  🎉 ALL REAL DATA DOWNLOADED! Run the pipeline:")
+        print("  [DONE] ALL REAL DATA DOWNLOADED! Run the pipeline:")
         print("     python src/main.py")
     else:
         if not sat_ok:
-            print("  ❌ Sentinel-2 download failed.")
+            print("  [ERROR] Sentinel-2 download failed.")
             print("     Alternative: Download manually from:")
             print("     https://browser.dataspace.copernicus.eu/")
             print()
         if not wc_ok:
-            print("  ❌ WorldCover download failed.")
+            print("  [ERROR] WorldCover download failed.")
             print("     Alternative: Download manually from:")
             print("     https://esa-worldcover.org/")
             print()
         if clim_ok and (sat_ok or wc_ok):
-            print("  ℹ️  You can still run the pipeline with available data:")
+            print("  [INFO] You can still run the pipeline with available data:")
             print("     python src/main.py")
 
     print()

@@ -57,7 +57,7 @@ def save_ndvi_map(ndvi, output_path=None):
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 NDVI map saved: {output_path}")
+    print(f"  [SAVE] NDVI map saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ def save_ndwi_map(ndwi, output_path=None):
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 NDWI map saved: {output_path}")
+    print(f"  [SAVE] NDWI map saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -124,7 +124,7 @@ def save_classification_map(classification, output_path=None):
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 Rule-based classification map saved: {output_path}")
+    print(f"  [SAVE] Rule-based classification map saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ def save_ml_landcover_map(ml_classification, output_path=None):
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 ML land-cover map saved: {output_path}")
+    print(f"  [SAVE] ML land-cover map saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -267,7 +267,7 @@ def save_fused_map(fused_classification, ml_classification=None, output_path=Non
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 Fused land-cover map saved: {output_path}")
+    print(f"  [SAVE] Fused land-cover map saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -324,7 +324,7 @@ def save_recommendation_map(classification, zone_df, grid_size=50, output_path=N
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 Recommendation map saved: {output_path}")
+    print(f"  [SAVE] Recommendation map saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -349,7 +349,7 @@ def save_rgb_composite(rgb_image, output_path=None):
     plt.tight_layout()
     fig.savefig(output_path, dpi=OUTPUT_DPI, bbox_inches="tight")
     plt.close(fig)
-    print(f"  💾 RGB composite saved: {output_path}")
+    print(f"  [SAVE] RGB composite saved: {output_path}")
 
 
 # ──────────────────────────────────────────────────────────────
@@ -362,7 +362,7 @@ def save_report(zone_df, output_path=None):
         output_path = os.path.join(OUTPUT_DIR, "recommendations.csv")
 
     zone_df.to_csv(output_path, index=False)
-    print(f"  💾 Report saved: {output_path}")
+    print(f"  [SAVE] Report saved: {output_path}")
 
 
 def compute_raster_geometry(profile, shape):
@@ -370,7 +370,7 @@ def compute_raster_geometry(profile, shape):
     Work out pixel size (metres), WGS84 bounds and total area from a rasterio profile.
 
     Projected CRSs (e.g. UTM) are assumed to be in metres. Geographic CRSs
-    (EPSG:4326) are converted with a local degrees→metres approximation.
+    (EPSG:4326) are converted with a local degrees->metres approximation.
     Returns a dict; values are None if the profile has no georeferencing.
     """
     import math
@@ -401,7 +401,7 @@ def compute_raster_geometry(profile, shape):
             "area_km2": round(h * w * px_w * px_h / 1e6, 2),
         })
     except Exception as e:  # never fail the pipeline over metadata
-        print(f"  ⚠ Could not compute raster geometry: {e}")
+        print(f"  [WARN] Could not compute raster geometry: {e}")
     return geo
 
 
@@ -430,7 +430,7 @@ def save_run_metadata(profile, shape, grid_size, use_ml, satellite_path=None,
 
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
-    print(f"  💾 Run metadata saved: {output_path}")
+    print(f"  [SAVE] Run metadata saved: {output_path}")
     return meta
 
 
@@ -453,7 +453,7 @@ def save_summary_statistics(classification, ndvi, zone_df, output_path=None,
 
     lines = [
         "=" * 65,
-        "  🌿 GeoGreen Revolution — AI-Powered Analysis Report",
+        "  GeoGreen Revolution — AI-Powered Analysis Report",
         "=" * 65,
         "",
         f"  Pilot Region     : {REGION_NAME}",
@@ -575,6 +575,6 @@ def save_summary_statistics(classification, ndvi, zone_df, output_path=None,
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(text)
 
-    print(f"  💾 Summary statistics saved: {output_path}")
+    print(f"  [SAVE] Summary statistics saved: {output_path}")
     print()
     print(text)

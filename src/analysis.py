@@ -72,7 +72,7 @@ def classify_land_rulebased(ndvi):
 
     # Print distribution
     total = classification.size
-    print(f"  ✅ [Rule-Based] Land classification complete")
+    print(f"  [OK] [Rule-Based] Land classification complete")
     for class_id, label in RULEBASED_LAND_CLASS_LABELS.items():
         count = np.count_nonzero(classification == class_id)
         pct = (count / total) * 100
@@ -179,7 +179,7 @@ def compute_zone_statistics(classification, ndvi, grid_size=50,
             zone_id += 1
 
     df = pd.DataFrame(zones)
-    print(f"  ✅ Zone statistics computed: {len(df)} zones (grid size: {grid_size}px)")
+    print(f"  [OK] Zone statistics computed: {len(df)} zones (grid size: {grid_size}px)")
     return df
 
 
@@ -207,7 +207,7 @@ def assign_climate_to_zones(zone_df, climate_df):
         for col in ["rainfall_mm", "temperature_c", "soil_type"]:
             if col in climate_df.columns:
                 zone_df[col] = climate_df[col].iloc[0]
-        print(f"  ✅ Climate data applied uniformly (single region)")
+        print(f"  [OK] Climate data applied uniformly (single region)")
     elif len(climate_df) >= len(zone_df):
         # Multi-zone: merge by zone_id
         zone_df = zone_df.merge(
@@ -215,7 +215,7 @@ def assign_climate_to_zones(zone_df, climate_df):
             on="zone_id",
             how="left"
         )
-        print(f"  ✅ Climate data merged by zone_id")
+        print(f"  [OK] Climate data merged by zone_id")
     else:
         # Fewer climate zones than image zones: cycle through
         n_climate = len(climate_df)
@@ -223,7 +223,7 @@ def assign_climate_to_zones(zone_df, climate_df):
             if col in climate_df.columns:
                 values = climate_df[col].values
                 zone_df[col] = [values[i % n_climate] for i in range(len(zone_df))]
-        print(f"  ✅ Climate data cycled across {len(zone_df)} zones ({n_climate} climate records)")
+        print(f"  [OK] Climate data cycled across {len(zone_df)} zones ({n_climate} climate records)")
 
     return zone_df
 
@@ -282,7 +282,7 @@ def generate_recommendations_ml(zone_df):
     # Summary
     high_priority = sum(1 for p in priorities if p == "High")
     medium_priority = sum(1 for p in priorities if p == "Medium")
-    print(f"  ✅ [ML-Based] Recommendations generated for {len(zone_df)} zones")
+    print(f"  [OK] [ML-Based] Recommendations generated for {len(zone_df)} zones")
     print(f"     High priority: {high_priority}, Medium: {medium_priority}")
 
     return zone_df
@@ -342,7 +342,7 @@ def generate_recommendations(zone_df):
     # Summary
     high_priority = sum(1 for p in priorities if p == "High")
     medium_priority = sum(1 for p in priorities if p == "Medium")
-    print(f"  ✅ [Rule-Based] Recommendations generated for {len(zone_df)} zones")
+    print(f"  [OK] [Rule-Based] Recommendations generated for {len(zone_df)} zones")
     print(f"     High priority: {high_priority}, Medium: {medium_priority}")
 
     return zone_df
@@ -430,7 +430,7 @@ def generate_rgb_recommendations(cv_stats, climate_data):
 # ZONE ENRICHMENT — Species + Scheme + Cost + Priority Score
 # ──────────────────────────────────────────────────────────────────────
 
-# Species recommendation matrix:  (soil_type, rainfall_band) → species list
+# Species recommendation matrix:  (soil_type, rainfall_band) -> species list
 _SPECIES_MAP = {
     ("black",    "high"):   ["Teak (Tectona grandis)", "Bamboo (Dendrocalamus strictus)", "Mahua (Madhuca longifolia)", "Arjun (Terminalia arjuna)"],
     ("black",    "medium"): ["Neem (Azadirachta indica)", "Mahua (Madhuca longifolia)", "Amaltas (Cassia fistula)", "Shisham (Dalbergia sissoo)"],
@@ -454,7 +454,7 @@ _SPECIES_BY_CLASS = {
     "Cropland":  ["Drumstick (Moringa oleifera) — boundary", "Mango (Mangifera indica) — boundary", "Indian Gooseberry (Amla)", "Subabul (Leucaena leucocephala)"],
 }
 
-# Government scheme mapping: (dominant_class_label, priority) → scheme info
+# Government scheme mapping: (dominant_class_label, priority) -> scheme info
 _SCHEME_MAP = {
     ("Grassland",    "High"):   {"scheme": "Green India Mission (GIM) / CAMPA Fund",         "authority": "MoEFCC / State Forest Dept", "type": "Afforestation",              "rate_per_ha": 45000},
     ("Grassland",    "Medium"): {"scheme": "CAMPA Fund",                                       "authority": "State Forest Department",    "type": "Ecological Restoration",     "rate_per_ha": 32000},

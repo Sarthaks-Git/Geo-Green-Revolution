@@ -59,11 +59,11 @@ def get_climate_data(lat, lon, years=5):
             "timezone": "auto",
         }
 
-        print(f"  ☁️  Fetching climate data for {lat:.4f}, {lon:.4f} ({years} years)...")
+        print(f"  Fetching climate data for {lat:.4f}, {lon:.4f} ({years} years)...")
         response = requests.get(API_URL, params=params, timeout=10)
         
         if response.status_code != 200:
-            print(f"  ❌ API Error: {response.status_code}")
+            print(f"  [ERROR] API Error: {response.status_code}")
             return _get_fallback_data()
 
         data = response.json()
@@ -86,7 +86,7 @@ def get_climate_data(lat, lon, years=5):
         total_rain = np.sum(rains)
         avg_annual_rain = total_rain / years
 
-        print(f"     ✅ Data acquired: {avg_annual_rain:.1f} mm/yr, {mean_temp:.1f}°C")
+        print(f"     [OK] Data acquired: {avg_annual_rain:.1f} mm/yr, {mean_temp:.1f}°C")
 
         return {
             "annual_rainfall_mm": round(avg_annual_rain, 1),
@@ -97,7 +97,7 @@ def get_climate_data(lat, lon, years=5):
         }
 
     except Exception as e:
-        print(f"  ⚠ Climate API Warning: {e}")
+        print(f"  [WARN] Climate API Warning: {e}")
         return _get_fallback_data()
 
 

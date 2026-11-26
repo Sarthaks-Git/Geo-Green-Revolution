@@ -55,7 +55,7 @@ def compute_ndvi(nir_band, red_band):
 
     # Statistics
     valid_pixels = np.count_nonzero(~np.isnan(denominator))
-    print(f"  ✅ NDVI computed successfully")
+    print(f"  [OK] NDVI computed successfully")
     print(f"     Min: {np.nanmin(ndvi):.4f}, Max: {np.nanmax(ndvi):.4f}, "
           f"Mean: {np.nanmean(ndvi):.4f}")
     print(f"     Valid pixels: {valid_pixels:,}")
@@ -93,7 +93,7 @@ def compute_ndwi(green_band, nir_band):
     ndwi = (green_band - nir_band) / denominator
     ndwi = np.nan_to_num(ndwi, nan=0.0)
 
-    print(f"  ✅ NDWI computed (Water Index)")
+    print(f"  [OK] NDWI computed (Water Index)")
     print(f"     Min: {np.nanmin(ndwi):.4f}, Max: {np.nanmax(ndwi):.4f}, "
           f"Mean: {np.nanmean(ndwi):.4f}")
 
@@ -138,7 +138,7 @@ def compute_vegetation_health(ndvi, ml_classification=None):
         health[non_veg_mask] = 0.0
 
     mean_health = np.mean(health[health > 0]) if np.any(health > 0) else 0.0
-    print(f"  ✅ Vegetation health score computed")
+    print(f"  [OK] Vegetation health score computed")
     print(f"     Mean health (vegetated areas): {mean_health:.1f}/100")
 
     return health

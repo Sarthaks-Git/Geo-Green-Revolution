@@ -96,7 +96,7 @@ def load_worldcover(filepath):
         transform = src.transform
         crs = src.crs
 
-    print(f"  ✅ Loaded ESA WorldCover map: {os.path.basename(filepath)}")
+    print(f"  [OK] Loaded ESA WorldCover map: {os.path.basename(filepath)}")
     print(f"     Dimensions: {data.shape[1]} x {data.shape[0]} pixels")
     print(f"     CRS: {crs}")
     print(f"     Unique classes found: {np.unique(data).tolist()}")
@@ -122,7 +122,7 @@ def reclassify_worldcover(raw_data):
     
     # Auto-detect if the provided map is ALREADY using project classes (1-7) instead of ESA classes (10-100)
     if max_val <= 10 and max_val > 0:
-        print("  ⚠️ Notice: The WorldCover map appears to already be classified directly into project classes (1-7) instead of ESA codes (10-100). Auto-bypassing mapping!")
+        print("  [WARN] Notice: The WorldCover map appears to already be classified directly into project classes (1-7) instead of ESA codes (10-100). Auto-bypassing mapping!")
         reclassified = raw_data.astype(np.int8)
     else:
         for esa_value, (project_class, _) in WORLDCOVER_CLASS_MAP.items():
@@ -130,7 +130,7 @@ def reclassify_worldcover(raw_data):
 
     # Print class distribution
     total = reclassified.size
-    print(f"  ✅ WorldCover reclassified to project classes")
+    print(f"  [OK] WorldCover reclassified to project classes")
     for class_id, label in ML_LAND_CLASS_LABELS.items():
         if class_id == 0:
             continue
@@ -168,7 +168,7 @@ def perform_inference(worldcover_path, target_shape=None, target_profile=None):
         'model_info'        : dict — model metadata
         'class_distribution': dict — pixel counts per class
     """
-    print(f"\n  🤖 ML INFERENCE: Loading pretrained ESA WorldCover model output...")
+    print(f"\n  [ML] ML INFERENCE: Loading pretrained ESA WorldCover model output...")
     print(f"     Model: {MODEL_INFO['name']} ({MODEL_INFO['algorithm']})")
     print(f"     Resolution: {MODEL_INFO['resolution']}")
     print(f"     Accuracy: {MODEL_INFO['overall_accuracy']}")
@@ -260,7 +260,7 @@ def refine_with_indices(ml_classification, ndvi, ndwi=None):
     fused[upgrade_to_forest] = 1  # Upgrade to tree cover
     refinements += int(np.count_nonzero(upgrade_to_forest))
 
-    print(f"  ✅ ML classification refined with spectral indices")
+    print(f"  [OK] ML classification refined with spectral indices")
     print(f"     Refinements applied: {refinements:,} pixels modified")
     print(f"     Strategy: ML primary + NDVI/NDWI secondary confirmation")
 
@@ -285,7 +285,7 @@ def compare_ml_vs_rulebased(ml_classification, rulebased_classification):
     """
     # Ensure same shape
     if ml_classification.shape != rulebased_classification.shape:
-        print("  ⚠ Cannot compare — different shapes.")
+        print("  [WARN] Cannot compare — different shapes.")
         return {}
 
     total = ml_classification.size
@@ -322,7 +322,7 @@ def compare_ml_vs_rulebased(ml_classification, rulebased_classification):
         ),
     }
 
-    print(f"  📊 ML vs Rule-Based Comparison:")
+    print(f"  ML vs Rule-Based Comparison:")
     print(f"     Vegetation agreement:  {comparison['vegetation_agreement_pct']}%")
     print(f"     Bare land agreement:   {comparison['bare_land_agreement_pct']}%")
     print(f"     Water agreement:       {comparison['water_agreement_pct']}%")
@@ -385,7 +385,7 @@ def _resample_to_target(data, source_data, target_shape, target_profile):
         # Fallback if reprojection results in mostly empty 'No Data' (failed geographic intersection)
         zero_ratio = np.count_nonzero(destination == 0) / destination.size
         if zero_ratio > 0.60:
-            print(f"     ⚠️ Reprojection mapped {zero_ratio*100:.1f}% as 'No Data' (mismatched coordinates). Falling back to direct matrix resize.")
+            print(f"     [WARN] Reprojection mapped {zero_ratio*100:.1f}% as 'No Data' (mismatched coordinates). Falling back to direct matrix resize.")
             row_idx = (np.arange(target_shape[0]) * data.shape[0] / target_shape[0]).astype(int)
             col_idx = (np.arange(target_shape[1]) * data.shape[1] / target_shape[1]).astype(int)
             row_idx = np.clip(row_idx, 0, data.shape[0] - 1)
@@ -399,5 +399,5 @@ def _resample_to_target(data, source_data, target_shape, target_profile):
         col_idx = np.clip(col_idx, 0, data.shape[1] - 1)
         destination = data[np.ix_(row_idx, col_idx)]
 
-    print(f"     Resampled from {data.shape} → {target_shape}")
+    print(f"     Resampled from {data.shape} -> {target_shape}")
     return destination

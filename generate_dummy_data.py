@@ -30,7 +30,7 @@ try:
     HAS_RASTERIO = True
 except ImportError:
     HAS_RASTERIO = False
-    print("⚠ rasterio not installed. Install with: pip install rasterio")
+    print("[WARN] rasterio not installed. Install with: pip install rasterio")
 
 # ── Sehore District Region Parameters ────────────────────────
 # Bounding box for Sehore district, Madhya Pradesh
@@ -256,7 +256,7 @@ def main():
     """Generate all sample data files for the Sehore district pilot."""
     print()
     print("=" * 65)
-    print("  🌿 GeoGreen Revolution — Sample Data Generator")
+    print("  GeoGreen Revolution — Sample Data Generator")
     print("  Pilot Region: Sehore District, Madhya Pradesh")
     print("=" * 65)
     print()
@@ -272,7 +272,7 @@ def main():
     os.makedirs(wc_dir, exist_ok=True)
 
     # ── 1. Generate Satellite Image ───────────────────────────
-    print("📌 Generating synthetic Sentinel-2 satellite image...")
+    print("==> Generating synthetic Sentinel-2 satellite image...")
     blue, green, red, nir = generate_synthetic_satellite_image()
 
     sat_path = os.path.join(sat_dir, "sehore_sentinel2.tif")
@@ -296,19 +296,19 @@ def main():
             dst.write(red,   3)
             dst.write(nir,   4)
 
-        print(f"  ✅ Satellite image saved: {sat_path}")
+        print(f"  [OK] Satellite image saved: {sat_path}")
         print(f"     Format: GeoTIFF, 4 bands (B/G/R/NIR), {IMG_WIDTH}x{IMG_HEIGHT} pixels")
         print(f"     CRS: EPSG:4326 (WGS84)")
         print(f"     Region: Sehore District, MP ({WEST}°E, {SOUTH}°N - {EAST}°E, {NORTH}°N)")
     else:
         npy_path = sat_path.replace(".tif", ".npy")
         np.save(npy_path, np.stack([blue, green, red, nir]))
-        print(f"  ✅ Satellite data saved as numpy: {npy_path}")
-        print(f"     ⚠ Install rasterio for GeoTIFF support: pip install rasterio")
+        print(f"  [OK] Satellite data saved as numpy: {npy_path}")
+        print(f"     [WARN] Install rasterio for GeoTIFF support: pip install rasterio")
 
     # ── 2. Generate WorldCover Classification ─────────────────
     print()
-    print("📌 Generating synthetic ESA WorldCover classification...")
+    print("==> Generating synthetic ESA WorldCover classification...")
     worldcover = generate_synthetic_worldcover()
 
     wc_path = os.path.join(wc_dir, "worldcover_sehore.tif")
@@ -329,7 +329,7 @@ def main():
         with rasterio.open(wc_path, "w", **wc_profile) as dst:
             dst.write(worldcover, 1)
 
-        print(f"  ✅ WorldCover map saved: {wc_path}")
+        print(f"  [OK] WorldCover map saved: {wc_path}")
         print(f"     Format: GeoTIFF, single-band, {IMG_WIDTH}x{IMG_HEIGHT} pixels")
 
         # Print class distribution
@@ -343,30 +343,30 @@ def main():
     else:
         npy_path = wc_path.replace(".tif", ".npy")
         np.save(npy_path, worldcover)
-        print(f"  ✅ WorldCover data saved as numpy: {npy_path}")
+        print(f"  [OK] WorldCover data saved as numpy: {npy_path}")
 
     # ── 3. Generate Climate Data ──────────────────────────────
     print()
-    print("📌 Generating Sehore district climate data...")
+    print("==> Generating Sehore district climate data...")
     csv_content = generate_sehore_climate_csv()
     clim_path = os.path.join(clim_dir, "sehore_climate.csv")
 
     with open(clim_path, "w", encoding="utf-8") as f:
         f.write(csv_content)
 
-    print(f"  ✅ Climate data saved: {clim_path}")
+    print(f"  [OK] Climate data saved: {clim_path}")
     print(f"     Zones: 10, Variables: rainfall, temperature, soil type")
     print(f"     Region: Sehore District, MP (based on IMD averages)")
 
     # ── Summary ───────────────────────────────────────────────
     print()
     print("=" * 65)
-    print("  ✅ All sample data generated successfully!")
+    print("  [OK] All sample data generated successfully!")
     print()
     print("  Files created:")
-    print(f"    📡 {sat_path}")
-    print(f"    🤖 {wc_path}")
-    print(f"    🌤️  {clim_path}")
+    print(f"    {sat_path}")
+    print(f"    [ML] {wc_path}")
+    print(f"    {clim_path}")
     print()
     print("  Next step: Run the AI pipeline:")
     print("    python src/main.py")

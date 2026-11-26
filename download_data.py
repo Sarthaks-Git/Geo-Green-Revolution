@@ -54,7 +54,7 @@ def create_directories():
     ]
     for d in dirs:
         os.makedirs(d, exist_ok=True)
-        print(f"  📁 {d}")
+        print(f"  [FILE] {d}")
     print()
 
 
@@ -89,7 +89,7 @@ def generate_real_climate_data():
     climate_path = os.path.join(PROJECT_ROOT, "data", "climate", "sehore_climate.csv")
     with open(climate_path, "w", encoding="utf-8") as f:
         f.write(csv_content)
-    print(f"  ✅ Climate data saved: {climate_path}")
+    print(f"  [OK] Climate data saved: {climate_path}")
     print(f"     Source: IMD / WorldClim averages for Sehore District")
     print()
 
@@ -115,7 +115,7 @@ def download_worldcover():
 
     if os.path.exists(wc_path):
         size_mb = os.path.getsize(wc_path) / (1024 * 1024)
-        print(f"  ℹ️  WorldCover file already exists: {wc_path} ({size_mb:.1f} MB)")
+        print(f"  [INFO] WorldCover file already exists: {wc_path} ({size_mb:.1f} MB)")
         return True
 
     # ESA WorldCover download URL
@@ -125,12 +125,12 @@ def download_worldcover():
         f"v200/2021/map/ESA_WorldCover_10m_2021_v200_{tile}_Map.tif"
     )
 
-    print(f"  🌐 ESA WorldCover tile URL:")
+    print(f"  ESA WorldCover tile URL:")
     print(f"     {url}")
     print()
 
     if HAS_REQUESTS:
-        print(f"  ⬇️  Attempting download... (this may take a few minutes)")
+        print(f"  [DOWNLOAD] Attempting download... (this may take a few minutes)")
         print(f"     File size: approximately 200-400 MB")
         try:
             response = requests.get(url, stream=True, timeout=30)
@@ -147,18 +147,18 @@ def download_worldcover():
                             print(f"\r     Progress: {pct:.1f}% ({downloaded/1024/1024:.1f} MB)",
                                   end="", flush=True)
 
-                print(f"\n  ✅ WorldCover downloaded: {wc_path}")
+                print(f"\n  [OK] WorldCover downloaded: {wc_path}")
                 return True
             else:
-                print(f"  ⚠ Download failed (HTTP {response.status_code})")
+                print(f"  [WARN] Download failed (HTTP {response.status_code})")
                 print(f"     Please download manually from the URL above.")
                 return False
         except Exception as e:
-            print(f"  ⚠ Download error: {e}")
+            print(f"  [WARN] Download error: {e}")
             print(f"     Please download manually from the URL above.")
             return False
     else:
-        print(f"  ℹ️  Install 'requests' library for automatic download:")
+        print(f"  [INFO] Install 'requests' library for automatic download:")
         print(f"     pip install requests")
         print(f"     Then re-run this script.")
         return False
@@ -168,7 +168,7 @@ def print_sentinel2_instructions():
     """Print step-by-step instructions for downloading Sentinel-2 data."""
     print()
     print("=" * 65)
-    print("  📡 SENTINEL-2 L2A DOWNLOAD INSTRUCTIONS")
+    print("  SENTINEL-2 L2A DOWNLOAD INSTRUCTIONS")
     print("=" * 65)
     print()
     print("  Source: Copernicus Data Space Ecosystem (FREE)")
@@ -227,7 +227,7 @@ def print_worldcover_instructions():
     """Print WorldCover download instructions."""
     print()
     print("=" * 65)
-    print("  🤖 ESA WORLDCOVER DOWNLOAD INSTRUCTIONS")
+    print("  [ML] ESA WORLDCOVER DOWNLOAD INSTRUCTIONS")
     print("=" * 65)
     print()
     print("  Source: ESA WorldCover 2021 (FREE, CC BY 4.0)")
@@ -261,21 +261,21 @@ def main():
     """Main data download helper."""
     print()
     print("=" * 65)
-    print("  🌿 GeoGreen Revolution — Real Data Download Helper")
+    print("  GeoGreen Revolution — Real Data Download Helper")
     print("  Pilot Region: Sehore District, Madhya Pradesh")
     print("=" * 65)
     print()
 
     # Step 1: Create directories
-    print("📌 Step 1: Creating directory structure...")
+    print("==> Step 1: Creating directory structure...")
     create_directories()
 
     # Step 2: Generate climate data
-    print("📌 Step 2: Generating real climate data for Sehore...")
+    print("==> Step 2: Generating real climate data for Sehore...")
     generate_real_climate_data()
 
     # Step 3: Download WorldCover
-    print("📌 Step 3: ESA WorldCover data...")
+    print("==> Step 3: ESA WorldCover data...")
     wc_success = download_worldcover()
 
     # Step 4: Print instructions
@@ -286,7 +286,7 @@ def main():
 
     # Summary
     print("=" * 65)
-    print("  📋 DATA CHECKLIST:")
+    print("  DATA CHECKLIST:")
     print()
 
     sat_dir = os.path.join(PROJECT_ROOT, "data", "satellite")
@@ -297,20 +297,20 @@ def main():
     clim_exists = any(f.endswith('.csv') for f in os.listdir(clim_dir)) if os.path.isdir(clim_dir) else False
     wc_exists = any(f.endswith('.tif') for f in os.listdir(wc_dir)) if os.path.isdir(wc_dir) else False
 
-    print(f"  {'✅' if sat_exists else '❌'} Sentinel-2 Image   : data/satellite/*.tif")
-    print(f"  {'✅' if clim_exists else '❌'} Climate Data       : data/climate/*.csv")
-    print(f"  {'✅' if wc_exists else '❌'} ESA WorldCover     : data/worldcover/*.tif")
+    print(f"  {'[OK] ' if sat_exists else '[ERROR] '} Sentinel-2 Image   : data/satellite/*.tif")
+    print(f"  {'[OK] ' if clim_exists else '[ERROR] '} Climate Data       : data/climate/*.csv")
+    print(f"  {'[OK] ' if wc_exists else '[ERROR] '} ESA WorldCover     : data/worldcover/*.tif")
     print()
 
     if sat_exists and clim_exists and wc_exists:
-        print("  ✅ ALL DATA READY! Run the pipeline:")
+        print("  [OK] ALL DATA READY! Run the pipeline:")
         print("     python src/main.py")
     elif clim_exists:
-        print("  ℹ️  Climate data is ready.")
+        print("  [INFO] Climate data is ready.")
         if not sat_exists:
-            print("  ❌ Download Sentinel-2 image (see instructions above)")
+            print("  [ERROR] Download Sentinel-2 image (see instructions above)")
         if not wc_exists:
-            print("  ❌ Download WorldCover map (see instructions above)")
+            print("  [ERROR] Download WorldCover map (see instructions above)")
         print()
         print("  For QUICK TESTING with sample data, run:")
         print("     python generate_dummy_data.py")

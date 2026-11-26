@@ -14,13 +14,13 @@ def get_reader():
 
     if _reader is None:
         try:
-            print("  📝 Initializing EasyOCR engine...")
+            print("  Initializing EasyOCR engine...")
             import easyocr
             # Use CPU mode for compatibility
             _reader = easyocr.Reader(['en'], gpu=False) 
             _easyocr_available = True
         except Exception as e:
-            print(f"  ❌ OCR Engine Failed to Load: {e}")
+            print(f"  [ERROR] OCR Engine Failed to Load: {e}")
             _easyocr_available = False
             return None
             
@@ -47,7 +47,7 @@ def extract_coordinates(image_path):
         if reader is None:
             # OCR engine failed to load (e.g. DLL error)
             # Fail silently so the rest of the app works
-            print("  ⚠️ OCR Engine unavailable. Skipping coordinate extraction.")
+            print("  [WARN] OCR Engine unavailable. Skipping coordinate extraction.")
             return None, None
             
         results = reader.readtext(image_path, detail=0)
@@ -99,5 +99,5 @@ def extract_coordinates(image_path):
         return None, None
 
     except Exception as e:
-        print(f"  ❌ OCR Error: {e}")
+        print(f"  [ERROR] OCR Error: {e}")
         return None, None

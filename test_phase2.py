@@ -7,7 +7,7 @@ import numpy as np
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src'))
 
 def run_tests():
-    print("🔍 Starting Phase 2 Backend Verification...")
+    print("Starting Phase 2 Backend Verification...")
 
     # 1. Test Imports
     print("\n1️⃣ Testing Imports...")
@@ -18,9 +18,9 @@ def run_tests():
         from src.analysis import generate_rgb_recommendations
         import easyocr
         import streamlit
-        print("   ✅ All modules imported successfully")
+        print("   [OK] All modules imported successfully")
     except ImportError as e:
-        print(f"   ❌ Import failed: {e}")
+        print(f"   [ERROR] Import failed: {e}")
         return
 
     # 2. Test CV Analysis
@@ -35,19 +35,19 @@ def run_tests():
         cv2.imwrite("dummy_test.png", img)
         
         stats, mask, overlay = analyze_land_cover("dummy_test.png", n_clusters=2)
-        print(f"   ✅ CV Stats: {stats}")
+        print(f"   [OK] CV Stats: {stats}")
         
         # Check if Vegetation and Water are detected
         # Note: K-Means labels are random, but my logic maps colors.
         # Green (34,139,34) should map to Vegetation. Blue (255,0,0) to Water.
         
         if stats.get('Vegetation', 0) > 0:
-            print("   ✅ Vegetation cluster identified")
+            print("   [OK] Vegetation cluster identified")
         else:
-            print("   ⚠️ Vegetation not identified (might be color threshold issue)")
+            print("   [WARN] Vegetation not identified (might be color threshold issue)")
             
     except Exception as e:
-        print(f"   ❌ CV Error: {e}")
+        print(f"   [ERROR] CV Error: {e}")
 
     # 3. Test Climate API
     print("\n3️⃣ Testing Climate API (Open-Meteo)...")
@@ -55,29 +55,29 @@ def run_tests():
         # Test for Sehore coordinates
         data = get_climate_data(23.20, 77.08)
         if data.get("location_ok"):
-            print(f"   ✅ API Response: Rain={data['annual_rainfall_mm']}mm, Temp={data['mean_temp_c']}C")
+            print(f"   [OK] API Response: Rain={data['annual_rainfall_mm']}mm, Temp={data['mean_temp_c']}C")
         else:
-            print("   ⚠️ API returned fallback data")
+            print("   [WARN] API returned fallback data")
     except Exception as e:
-        print(f"   ❌ API connection failed: {e}")
+        print(f"   [ERROR] API connection failed: {e}")
 
     # 4. Test OCR Initialization
     print("\n4️⃣ Testing OCR Engine Initialization...")
     try:
         from src.ocr_utils import get_reader
         reader = get_reader() # This triggers model download if needed
-        print("   ✅ EasyOCR Engine initialized")
+        print("   [OK] EasyOCR Engine initialized")
         
         # We won't run extraction on dummy image as it has no text
         # But initialization proves the model is ready
     except Exception as e:
-        print(f"   ❌ OCR Init Error: {e}")
+        print(f"   [ERROR] OCR Init Error: {e}")
 
     # Cleanup
     if os.path.exists("dummy_test.png"):
         os.remove("dummy_test.png")
         
-    print("\n✅ Verification Complete.")
+    print("\n[OK] Verification Complete.")
 
 if __name__ == "__main__":
     run_tests()

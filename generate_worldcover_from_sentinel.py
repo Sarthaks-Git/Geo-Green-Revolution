@@ -33,14 +33,14 @@ try:
     import rasterio
     from rasterio.transform import from_bounds
 except ImportError:
-    print("❌ rasterio required: pip install rasterio")
+    print("[ERROR] rasterio required: pip install rasterio")
     sys.exit(1)
 
 try:
     from sklearn.cluster import KMeans
     from sklearn.preprocessing import StandardScaler
 except ImportError:
-    print("❌ scikit-learn required: pip install scikit-learn")
+    print("[ERROR] scikit-learn required: pip install scikit-learn")
     sys.exit(1)
 
 
@@ -67,18 +67,18 @@ def generate_worldcover_from_sentinel2():
     """
     print()
     print("=" * 65)
-    print("  🤖 ML Land-Cover Classification from Real Sentinel-2")
+    print("  [ML] ML Land-Cover Classification from Real Sentinel-2")
     print("  Using: K-Means Clustering (scikit-learn)")
     print("=" * 65)
     print()
 
     # ── Step 1: Load real Sentinel-2 data ─────────────────────
     if not os.path.exists(SAT_PATH):
-        print(f"  ❌ Satellite image not found: {SAT_PATH}")
+        print(f"  [ERROR] Satellite image not found: {SAT_PATH}")
         print("     Run: python download_real_data.py first")
         sys.exit(1)
 
-    print("  📡 Loading real Sentinel-2 image...")
+    print("  Loading real Sentinel-2 image...")
     with rasterio.open(SAT_PATH) as src:
         blue = src.read(1).astype(np.float32)
         green = src.read(2).astype(np.float32)
@@ -91,7 +91,7 @@ def generate_worldcover_from_sentinel2():
     print(f"     CRS: {profile['crs']}")
 
     # ── Step 2: Compute spectral indices ──────────────────────
-    print("  📊 Computing spectral features...")
+    print("  Computing spectral features...")
 
     # Normalize bands to 0-1 for index computation
     max_val = max(blue.max(), green.max(), red.max(), nir.max())
@@ -124,7 +124,7 @@ def generate_worldcover_from_sentinel2():
     print(f"     Potential water pixels (NDWI > 0): {water_pixels_ndwi:,} ({water_pixels_ndwi/ndwi.size*100:.1f}%)")
 
     # ── Step 3: Create feature matrix ─────────────────────────
-    print("  🔧 Building feature matrix for K-Means...")
+    print("  Building feature matrix for K-Means...")
 
     # 6 features: Blue, Green, Red, NIR, NDVI, NDWI
     features = np.stack([
@@ -142,13 +142,13 @@ def generate_worldcover_from_sentinel2():
     print(f"     Feature matrix: {features.shape[0]:,} pixels × {features.shape[1]} features")
 
     # ── Step 4: Normalize features ────────────────────────────
-    print("  📐 Normalizing features (StandardScaler)...")
+    print("  Normalizing features (StandardScaler)...")
     scaler = StandardScaler()
     features_scaled = scaler.fit_transform(features)
 
     # ── Step 5: K-Means Clustering ────────────────────────────
     n_clusters = 7
-    print(f"  🤖 Running K-Means clustering (k={n_clusters})...")
+    print(f"  [ML] Running K-Means clustering (k={n_clusters})...")
     print(f"     Algorithm: scikit-learn KMeans")
     print(f"     This is REAL unsupervised ML on REAL satellite data")
 
@@ -166,7 +166,7 @@ def generate_worldcover_from_sentinel2():
     print(f"     Iterations: {kmeans.n_iter_}")
 
     # ── Step 6: Label clusters using spectral signatures ──────
-    print("  🏷️  Labeling clusters by spectral signature...")
+    print("  Labeling clusters by spectral signature...")
 
     # For each cluster, compute mean NDVI, NDWI, and reflectances
     # Then assign the most likely land-cover type
@@ -221,49 +221,49 @@ def generate_worldcover_from_sentinel2():
         mask = cluster_labels == c
 
         # ── Decision rules based on spectral signatures ──────────
-        # PRIORITY 1: NDWI > threshold → Water (always wins)
+        # PRIORITY 1: NDWI > threshold -> Water (always wins)
         if ci["ndwi"] > NDWI_WATER_THRESHOLD and ci["ndvi"] < 0.2:
-            # Positive NDWI + low NDVI → strong water signal
+            # Positive NDWI + low NDVI -> strong water signal
             wc_class = 80
         elif ci["ndwi"] > 0.05:
-            # Moderately positive NDWI → likely water/wetland
+            # Moderately positive NDWI -> likely water/wetland
             wc_class = 80
         elif ci["ndvi"] < 0.05:
-            # Very low NDVI + no water signal → Built-up or Bare
+            # Very low NDVI + no water signal -> Built-up or Bare
             if ci["blue"] > ci["red"] * 0.8:
                 wc_class = 50  # Built-up (brighter in blue)
             else:
                 wc_class = 60  # Bare/Sparse
         elif ci["ndvi"] < 0.2:
-            # Low NDVI → Bare, Built-up, or Sparse
+            # Low NDVI -> Bare, Built-up, or Sparse
             if ci["red"] > 0.15:
                 wc_class = 50  # Built-up (higher red)
             else:
                 wc_class = 60  # Bare/Sparse
         elif ci["ndvi"] < 0.35:
-            # Medium-low NDVI → Grassland or Shrubland
+            # Medium-low NDVI -> Grassland or Shrubland
             wc_class = 30  # Grassland
         elif ci["ndvi"] < 0.5:
-            # Medium NDVI → Cropland or Shrubland
+            # Medium NDVI -> Cropland or Shrubland
             if ci["nir"] > 0.4:
                 wc_class = 40  # Cropland (higher NIR)
             else:
                 wc_class = 20  # Shrubland
         elif ci["ndvi"] < 0.65:
-            # Medium-high NDVI → Cropland (healthy)
+            # Medium-high NDVI -> Cropland (healthy)
             wc_class = 40  # Cropland
         else:
-            # High NDVI → Tree Cover (dense forest)
+            # High NDVI -> Tree Cover (dense forest)
             wc_class = 10  # Tree Cover
 
         worldcover_map[mask] = wc_class
         label = wc_labels.get(wc_class, "Unknown")
         print(f"     Cluster {c}: NDVI={ci['ndvi']:.3f}, NDWI={ci['ndwi']:.3f}"
-              f" → {label} (ESA {wc_class}): {ci['pct']:.1f}%")
+              f" -> {label} (ESA {wc_class}): {ci['pct']:.1f}%")
 
     # ── Step 7: Save as WorldCover-format GeoTIFF ─────────────
     print()
-    print(f"  💾 Saving classification: {WC_OUTPUT}")
+    print(f"  [SAVE] Saving classification: {WC_OUTPUT}")
 
     wc_profile = profile.copy()
     wc_profile.update(
@@ -279,7 +279,7 @@ def generate_worldcover_from_sentinel2():
 
     # Print final distribution
     print()
-    print("  ✅ REAL ML Land-Cover Classification Complete!")
+    print("  [OK] REAL ML Land-Cover Classification Complete!")
     print(f"     File: {WC_OUTPUT} ({size_mb:.1f} MB)")
     print(f"     Dimensions: {width}x{height} pixels")
     print(f"     CRS: {profile['crs']}")

@@ -36,7 +36,7 @@ except ImportError:
 # ── Page Config ─────────────────────────────────────────────────────
 st.set_page_config(
     page_title="GeoGreen Revolution AI",
-    page_icon="🌿",
+    page_icon=":material/eco:",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -44,15 +44,26 @@ st.set_page_config(
 # ── Custom CSS ──────────────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+/* Inter is set as the theme font in .streamlit/config.toml. The old blanket
+   `* {font-family: Inter !important}` overrode Streamlit's icon font too, so icons
+   rendered as raw names like "keyboard_arrow_down" (previously hidden with a
+   display:none hack). */
 
-/* Fix Streamlit Material Icons font fallback overlap bug in dataframe dropdowns */
-div[role="menuitem"] span.material-symbols-rounded, 
-div[role="columnheader"] span.material-symbols-rounded { 
-    display: none !important; 
+/* Material Symbols — the font file ships with Streamlit (no external request) */
+.mi, .material-symbols-rounded, [data-testid="stIconMaterial"] {
+    font-family: 'Material Symbols Rounded' !important;
+    font-weight: normal; font-style: normal; line-height: 1;
+    letter-spacing: normal; text-transform: none; white-space: nowrap;
+    direction: ltr; -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga';
 }
+.mi { font-size: 1.2em; vertical-align: -0.22em; display: inline-block; }
+.pipe-arrow .mi { font-size: 1.1rem; vertical-align: middle; }
 
-* { font-family: 'Inter', sans-serif !important; }
+/* Status dots (priority) and colour swatches (map legend) */
+.dot, .swatch { display: inline-block; vertical-align: middle; margin-right: 4px; }
+.dot { width: 0.7em; height: 0.7em; border-radius: 50%; }
+.swatch { width: 0.85em; height: 0.85em; border-radius: 2px; }
 
 html, body, .stApp {
     background: #0d1117 !important;
@@ -464,7 +475,7 @@ def run_pipeline_from_paths(sat_path, clim_path, wc_path=None, cleanup=()):
 # ══════════════════════════════════════════════════════════════════════
 st.markdown("""
 <div class="hero-banner">
-  <div class="hero-title">🌿 <span>GeoGreen</span> Revolution AI</div>
+  <div class="hero-title"><span class=mi>eco</span> <span>GeoGreen</span> Revolution AI</div>
   <div class="hero-subtitle">AI-Powered Geospatial Decision Support System · Pilot: Sehore District, Madhya Pradesh</div>
   <div class="hero-problem">
     India loses over <strong>1.5 million hectares</strong> of forest annually and vast tracts of rural land remain 
@@ -526,27 +537,27 @@ st.markdown("<br>", unsafe_allow_html=True)
 
 # ── Pipeline Flow ─────────────────────────────────────────────────────
 st.markdown("""
-<p class="section-header">⚙️ How the AI Pipeline Works</p>
+<p class="section-header"><span class=mi>settings</span> How the AI Pipeline Works</p>
 <div class="pipeline">
-    <div class="pipe-step active"><span class="icon">🛰️</span>Sentinel-2<br>Satellite Data</div>
-    <div class="pipe-arrow">→</div>
-    <div class="pipe-step"><span class="icon">🔧</span>Band<br>Extraction</div>
-    <div class="pipe-arrow">→</div>
-    <div class="pipe-step active"><span class="icon">📊</span>NDVI + NDWI<br>Computation</div>
-    <div class="pipe-arrow">→</div>
-    <div class="pipe-step active"><span class="icon">🤖</span>ESA WorldCover<br>ML Inference</div>
-    <div class="pipe-arrow">→</div>
-    <div class="pipe-step"><span class="icon">🔬</span>Index<br>Refinement</div>
-    <div class="pipe-arrow">→</div>
-    <div class="pipe-step"><span class="icon">🌦️</span>Climate<br>Fusion</div>
-    <div class="pipe-arrow">→</div>
-    <div class="pipe-step active"><span class="icon">📋</span>Greening<br>Recommendations</div>
+    <div class="pipe-step active"><span class="icon"><span class=mi>satellite_alt</span></span>Sentinel-2<br>Satellite Data</div>
+    <div class="pipe-arrow"><span class=mi>arrow_forward</span></div>
+    <div class="pipe-step"><span class="icon"><span class=mi>build</span></span>Band<br>Extraction</div>
+    <div class="pipe-arrow"><span class=mi>arrow_forward</span></div>
+    <div class="pipe-step active"><span class="icon"><span class=mi>bar_chart</span></span>NDVI + NDWI<br>Computation</div>
+    <div class="pipe-arrow"><span class=mi>arrow_forward</span></div>
+    <div class="pipe-step active"><span class="icon"><span class=mi>smart_toy</span></span>ESA WorldCover<br>ML Inference</div>
+    <div class="pipe-arrow"><span class=mi>arrow_forward</span></div>
+    <div class="pipe-step"><span class="icon"><span class=mi>biotech</span></span>Index<br>Refinement</div>
+    <div class="pipe-arrow"><span class=mi>arrow_forward</span></div>
+    <div class="pipe-step"><span class="icon"><span class=mi>partly_cloudy_day</span></span>Climate<br>Fusion</div>
+    <div class="pipe-arrow"><span class=mi>arrow_forward</span></div>
+    <div class="pipe-step active"><span class="icon"><span class=mi>assignment</span></span>Greening<br>Recommendations</div>
 </div>
 <br>
 """, unsafe_allow_html=True)
 
 if st.session_state.pop("pipeline_just_ran", False):
-    st.success("✅ Pipeline complete! See the **📊 Scientific Results** and **📋 Recommendations** tabs.")
+    st.success(":material/check_circle: Pipeline complete! See the **:material/bar_chart: Scientific Results** and **:material/assignment: Recommendations** tabs.")
     st.balloons()
 
 if results.get("enrich_error"):
@@ -556,12 +567,12 @@ if results.get("enrich_error"):
 # MAIN TABS
 # ══════════════════════════════════════════════════════════════════════
 tab_exec, tab_pipeline, tab_results, tab_recs, tab_analyze, tab_report = st.tabs([
-    "🏠 Executive Summary",
-    "🚀 Run AI Pipeline",
-    "📊 Scientific Results",
-    "📋 Recommendations",
-    "🛰️ Live Demo (Upload Image)",
-    "📄 Full Report"
+    ":material/home: Executive Summary",
+    ":material/rocket_launch: Run AI Pipeline",
+    ":material/bar_chart: Scientific Results",
+    ":material/assignment: Recommendations",
+    ":material/satellite_alt: Live Demo (Upload Image)",
+    ":material/description: Full Report"
 ])
 
 # ─────────────────────────────────────────────────────────────────────
@@ -601,7 +612,7 @@ with tab_exec:
         <div style="background:linear-gradient(135deg,#1a0a0a,#2d0f0f); border:1px solid #e6394630;
                     border-left:4px solid #e63946; border-radius:10px; padding:18px 20px; margin-bottom:16px;">
             <div style="font-size:0.75rem; color:#e63946; font-weight:700; text-transform:uppercase;
-                        letter-spacing:.08em; margin-bottom:8px;">⚠️ The Problem</div>
+                        letter-spacing:.08em; margin-bottom:8px;"><span class=mi>warning</span> The Problem</div>
             <div style="font-size:0.92rem; color:#e6edf3; line-height:1.6;">
                 India loses <strong>1.5 million hectares</strong> of forest annually. Over <strong>30% of India's 
                 land is degraded</strong>, costing ₹2.5 lakh crore/year in lost ecosystem services. Local 
@@ -616,7 +627,7 @@ with tab_exec:
         <div style="background:linear-gradient(135deg,#0a1a0f,#0d2818); border:1px solid #2ea04330;
                     border-left:4px solid #2ea043; border-radius:10px; padding:18px 20px; margin-bottom:16px;">
             <div style="font-size:0.75rem; color:#4ade80; font-weight:700; text-transform:uppercase;
-                        letter-spacing:.08em; margin-bottom:8px;">✅ Our Solution</div>
+                        letter-spacing:.08em; margin-bottom:8px;"><span class=mi>check_circle</span> Our Solution</div>
             <div style="font-size:0.92rem; color:#e6edf3; line-height:1.6;">
                 A 4-step AI pipeline: <strong>Sentinel-2 imagery</strong> → <strong>ESA WorldCover ML model</strong> 
                 (U-Net + Random Forest, 75.6% accuracy) → <strong>NDVI/NDWI spectral analysis</strong> → 
@@ -627,7 +638,7 @@ with tab_exec:
         """, unsafe_allow_html=True)
 
         # ── Key Findings ─────────────────────────────────────────────
-        st.markdown('<div style="font-size:0.8rem; color:#8b949e; text-transform:uppercase; font-weight:700; letter-spacing:.08em; margin-bottom:10px;">📌 Key Findings</div>', unsafe_allow_html=True)
+        st.markdown('<div style="font-size:0.8rem; color:#8b949e; text-transform:uppercase; font-weight:700; letter-spacing:.08em; margin-bottom:10px;"><span class=mi>push_pin</span> Key Findings</div>', unsafe_allow_html=True)
 
         if _loaded and _df is not None:
             hp  = results["high_priority"]
@@ -638,11 +649,11 @@ with tab_exec:
             warea  = results.get("water_area_km2", 0)
 
             findings = [
-                ("🔴", str(hp), "High-priority zones", "Needing immediate greening intervention", "#e63946"),
-                ("🌲", fmt_count(trees), "Trees plantable", f"Across {r_area} km² of restorable land", "#4ade80"),
-                ("🌬️", f"{fmt_count(co2)} t", "CO₂ offset/year", "If all High Priority zones are restored", "#58a6ff"),
-                ("💧", f"{warea} km²", "Water bodies", "Identified for Amrit Sarovar scheme protection", "#4895ef"),
-                ("💰", f"₹{cost} Cr", "Estimated budget", "High+Medium zones via CAMPA/GIM/PMKSY schemes", "#f5a623"),
+                ("<span class=dot style=background:#e63946></span>", str(hp), "High-priority zones", "Needing immediate greening intervention", "#e63946"),
+                ("<span class=mi>forest</span>", fmt_count(trees), "Trees plantable", f"Across {r_area} km² of restorable land", "#4ade80"),
+                ("<span class=mi>air</span>", f"{fmt_count(co2)} t", "CO₂ offset/year", "If all High Priority zones are restored", "#58a6ff"),
+                ("<span class=mi>water_drop</span>", f"{warea} km²", "Water bodies", "Identified for Amrit Sarovar scheme protection", "#4895ef"),
+                ("<span class=mi>payments</span>", f"₹{cost} Cr", "Estimated budget", "High+Medium zones via CAMPA/GIM/PMKSY schemes", "#f5a623"),
             ]
 
             for icon, val, label, desc, color in findings:
@@ -666,7 +677,7 @@ with tab_exec:
         # ── 3-Phase Implementation Roadmap ───────────────────────────
         st.markdown("""
         <div style="font-size:0.8rem; color:#8b949e; text-transform:uppercase; font-weight:700;
-                    letter-spacing:.08em; margin-bottom:12px;">🗓️ Implementation Roadmap</div>
+                    letter-spacing:.08em; margin-bottom:12px;"><span class=mi>calendar_month</span> Implementation Roadmap</div>
         """, unsafe_allow_html=True)
 
         phases = [
@@ -675,7 +686,7 @@ with tab_exec:
                 "Prepare DPR for CAMPA/GIM funding",
                 "Identify species nurseries (Teak, Bamboo, Neem)",
                 "Soil testing for zone-specific validation",
-            ], "#e63946", "🔴"),
+            ], "#e63946", "<span class=dot style=background:#e63946></span>"),
             ("Phase 2", "6–18 months", "Afforestation & Restoration", [
                 (f"Plant ~{fmt_count(results['trees_possible'])} trees in High Priority zones"
                  if _loaded else "Plant native trees in High Priority zones"),
@@ -684,13 +695,13 @@ with tab_exec:
                  if _loaded else "Desilt water body zones (Amrit Sarovar Mission)"),
                 "Install drip irrigation for Cropland zones (PMKSY)",
                 "Trigger MGNREGS work in rural zones (employment)",
-            ], "#f5a623", "🟡"),
+            ], "#f5a623", "<span class=dot style=background:#f5a623></span>"),
             ("Phase 3", "18+ months", "Monitor & Scale", [
                 "Annual satellite re-analysis to track NDVI improvement",
                 "Carbon credit registration (REDD+ / Verra VCS)",
                 "Expand model to adjacent Vidisha & Raisen districts",
                 "Publish validated impact data for policy advocacy",
-            ], "#4ade80", "🟢"),
+            ], "#4ade80", "<span class=dot style=background:#4ade80></span>"),
         ]
 
         for phase, timeline, title, actions, color, icon in phases:
@@ -716,15 +727,15 @@ with tab_exec:
         <div style="background:#0d1117; border:1px solid #30363d; border-radius:10px;
                     padding:16px 18px; margin-top:4px;">
             <div style="font-size:0.75rem; color:#4ade80; font-weight:700; text-transform:uppercase;
-                        letter-spacing:.08em; margin-bottom:10px;">🔬 Methodology & Credibility</div>
+                        letter-spacing:.08em; margin-bottom:10px;"><span class=mi>biotech</span> Methodology & Credibility</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.78rem;">
-                <div style="color:#8b949e;">📡 <strong style="color:#c9d1d9;">Satellite:</strong> Sentinel-2 L2A</div>
-                <div style="color:#8b949e;">📐 <strong style="color:#c9d1d9;">Resolution:</strong> 10m/pixel</div>
-                <div style="color:#8b949e;">🤖 <strong style="color:#c9d1d9;">ML Model:</strong> ESA WorldCover 2021</div>
-                <div style="color:#8b949e;">✅ <strong style="color:#c9d1d9;">Accuracy:</strong> 75.6% (global)</div>
-                <div style="color:#8b949e;">🌿 <strong style="color:#c9d1d9;">Indices:</strong> NDVI · NDWI</div>
-                <div style="color:#8b949e;">🌦️ <strong style="color:#c9d1d9;">Climate:</strong> IMD / WorldClim</div>
-                <div style="color:#8b949e; grid-column:span 2;">📄 <strong style="color:#c9d1d9;">Reference:</strong> Zanaga et al. (2022) — ESA WorldCover 10m v100. DOI: 10.5281/zenodo.7254221</div>
+                <div style="color:#8b949e;"><span class=mi>sensors</span> <strong style="color:#c9d1d9;">Satellite:</strong> Sentinel-2 L2A</div>
+                <div style="color:#8b949e;"><span class=mi>straighten</span> <strong style="color:#c9d1d9;">Resolution:</strong> 10m/pixel</div>
+                <div style="color:#8b949e;"><span class=mi>smart_toy</span> <strong style="color:#c9d1d9;">ML Model:</strong> ESA WorldCover 2021</div>
+                <div style="color:#8b949e;"><span class=mi>check_circle</span> <strong style="color:#c9d1d9;">Accuracy:</strong> 75.6% (global)</div>
+                <div style="color:#8b949e;"><span class=mi>eco</span> <strong style="color:#c9d1d9;">Indices:</strong> NDVI · NDWI</div>
+                <div style="color:#8b949e;"><span class=mi>partly_cloudy_day</span> <strong style="color:#c9d1d9;">Climate:</strong> IMD / WorldClim</div>
+                <div style="color:#8b949e; grid-column:span 2;"><span class=mi>description</span> <strong style="color:#c9d1d9;">Reference:</strong> Zanaga et al. (2022) — ESA WorldCover 10m v100. DOI: 10.5281/zenodo.7254221</div>
             </div>
         </div>
         """, unsafe_allow_html=True)
@@ -736,7 +747,7 @@ with tab_pipeline:
     st.markdown("""
     <div style="background:linear-gradient(135deg,#0d2818,#091a10); border:1px solid #2ea043;
                 border-radius:14px; padding:24px 28px; margin-bottom:24px;">
-        <div style="font-size:1.5rem; font-weight:800; color:#ffffff; margin-bottom:6px;">🚀 Run the AI Pipeline</div>
+        <div style="font-size:1.5rem; font-weight:800; color:#ffffff; margin-bottom:6px;"><span class=mi>rocket_launch</span> Run the AI Pipeline</div>
         <div style="font-size:0.9rem; color:#8b949e; line-height:1.6;">
             Upload your <strong style="color:#c9d1d9;">Sentinel-2 satellite band files</strong> and optional
             <strong style="color:#c9d1d9;">ESA WorldCover</strong> map, then click
@@ -781,7 +792,7 @@ with tab_pipeline:
             except: pass
         return stacked_path
 
-    pipe_tab1, pipe_tab2 = st.tabs(["📦 Single Stacked .tif (Easy)", "🗂️ Individual Bands B02–B11 (Advanced)"])
+    pipe_tab1, pipe_tab2 = st.tabs([":material/inventory_2: Single Stacked .tif (Easy)", ":material/folder_open: Individual Bands B02–B11 (Advanced)"])
 
     # ── Option A: Single stacked TIF ─────────────────────────────────
     with pipe_tab1:
@@ -797,19 +808,19 @@ with tab_pipeline:
         p1c1, p1c2, p1c3 = st.columns(3)
         with p1c1:
             sci_sat_file = st.file_uploader(
-                "🛰️ Satellite Image (.tif) ✱",
+                ":material/satellite_alt: Satellite Image (.tif) ✱",
                 type=["tif","tiff"], key="sci_sat",
                 help="Multi-band Sentinel-2 GeoTIFF — e.g. sehore_2024_01.tif"
             )
         with p1c2:
             sci_wc_file = st.file_uploader(
-                "🌍 ESA WorldCover (.tif) — optional but enables full ML mode",
+                ":material/public: ESA WorldCover (.tif) — optional but enables full ML mode",
                 type=["tif","tiff"], key="sci_wc",
                 help="Enables ESA WorldCover land classification. Without it, rule-based NDVI is used."
             )
         with p1c3:
             sci_clim_file = st.file_uploader(
-                "🌦️ Climate Data (.csv) ✱",
+                ":material/partly_cloudy_day: Climate Data (.csv) ✱",
                 type=["csv"], key="sci_clim",
                 help="CSV with climate variables for the region"
             )
@@ -817,21 +828,21 @@ with tab_pipeline:
         # Status indicators
         s1, s2, s3 = st.columns(3)
         with s1:
-            if sci_sat_file: st.success(f"✅ {sci_sat_file.name} ({sci_sat_file.size/1e6:.1f} MB)")
-            else: st.warning("⚠️ Satellite .tif required")
+            if sci_sat_file: st.success(f":material/check_circle: {sci_sat_file.name} ({sci_sat_file.size/1e6:.1f} MB)")
+            else: st.warning(":material/warning: Satellite .tif required")
         with s2:
-            if sci_wc_file: st.success(f"✅ {sci_wc_file.name} (ML mode enabled)")
+            if sci_wc_file: st.success(f":material/check_circle: {sci_wc_file.name} (ML mode enabled)")
             else: st.info("ℹ️ No WorldCover — rule-based mode")
         with s3:
-            if sci_clim_file: st.success(f"✅ {sci_clim_file.name}")
-            else: st.warning("⚠️ Climate CSV required")
+            if sci_clim_file: st.success(f":material/check_circle: {sci_clim_file.name}")
+            else: st.warning(":material/warning: Climate CSV required")
 
         st.markdown("<br>", unsafe_allow_html=True)
-        if st.button("🚀 Run AI Pipeline", type="primary", key="run_single", width="stretch"):
+        if st.button(":material/rocket_launch: Run AI Pipeline", type="primary", key="run_single", width="stretch"):
             if sci_sat_file is None or sci_clim_file is None:
-                st.error("❌ Satellite .tif and Climate .csv are both required.")
+                st.error(":material/error: Satellite .tif and Climate .csv are both required.")
             else:
-                with st.spinner("🤖 Running AI Pipeline… this may take 1–3 minutes for large images."):
+                with st.spinner(":material/smart_toy: Running AI Pipeline… this may take 1–3 minutes for large images."):
                     sat_path = save_upload(sci_sat_file, ".tif")
                     clim_path = save_upload(sci_clim_file, ".csv")
                     wc_path = save_upload(sci_wc_file, ".tif") if sci_wc_file else None
@@ -863,25 +874,25 @@ with tab_pipeline:
         required_bands = {"B02": b02_file, "B03": b03_file, "B04": b04_file, "B08": b08_file}
         missing = [k for k, v in required_bands.items() if v is None]
         if not missing and bands_clim_file:
-            st.success("✅ All required files uploaded — ready to run!")
+            st.success(":material/check_circle: All required files uploaded — ready to run!")
         else:
-            if missing: st.warning(f"⚠️ Still needed: **{', '.join(missing)}**")
-            if bands_clim_file is None: st.warning("⚠️ Climate CSV is required")
+            if missing: st.warning(f":material/warning: Still needed: **{', '.join(missing)}**")
+            if bands_clim_file is None: st.warning(":material/warning: Climate CSV is required")
 
         st.markdown("<br>", unsafe_allow_html=True)
-        if st.button("🔗 Stack Bands & Run AI Pipeline", type="primary", key="run_bands", width="stretch"):
+        if st.button(":material/link: Stack Bands & Run AI Pipeline", type="primary", key="run_bands", width="stretch"):
             if missing or bands_clim_file is None:
-                st.error("❌ Missing required files. Upload all ✱ items first.")
+                st.error(":material/error: Missing required files. Upload all ✱ items first.")
             else:
                 stacked_path = None
-                with st.spinner("🔗 Stacking band files…"):
+                with st.spinner(":material/link: Stacking band files…"):
                     try:
                         stacked_path = stack_band_files({"B02":b02_file,"B03":b03_file,"B04":b04_file,"B08":b08_file,"B11":b11_file})
-                        st.success("✅ Bands stacked. Running AI pipeline…")
+                        st.success(":material/check_circle: Bands stacked. Running AI pipeline…")
                     except Exception as e:
                         st.error(f"Stacking failed: {e}"); stacked_path = None
                 if stacked_path:
-                    with st.spinner("🤖 Running AI Pipeline… this may take 1–3 minutes."):
+                    with st.spinner(":material/smart_toy: Running AI Pipeline… this may take 1–3 minutes."):
                         clim_path = save_upload(bands_clim_file, ".csv")
                         wc_path = save_upload(bands_wc_file, ".tif") if bands_wc_file else None
                         run_pipeline_from_paths(stacked_path, clim_path, wc_path,
@@ -896,13 +907,13 @@ with tab_results:
     if not has_output:
         st.markdown("""
         <div style="text-align:center; padding:60px 20px;">
-            <div style="font-size:3rem; margin-bottom:16px;">🛸</div>
+            <div style="font-size:3rem; margin-bottom:16px;"><span class=mi>travel_explore</span></div>
             <div style="font-size:1.3rem; font-weight:700; color:#ffffff; margin-bottom:10px;">
                 No results yet — let's generate some!
             </div>
             <div style="font-size:0.95rem; color:#8b949e; max-width:480px; margin:0 auto 24px; line-height:1.6;">
                 Upload your Sentinel-2 <code>.tif</code> files in the
-                <strong style="color:#4ade80;">🚀 Run AI Pipeline</strong> tab to generate
+                <strong style="color:#4ade80;"><span class=mi>rocket_launch</span> Run AI Pipeline</strong> tab to generate
                 land cover maps, NDVI analysis, and greening recommendations.
             </div>
         </div>
@@ -918,7 +929,7 @@ with tab_results:
 
             st.markdown(f"""
             <div class="impact-box">
-                <div class="impact-title">🌍 Estimated Environmental Impact (if interventions are implemented)</div>
+                <div class="impact-title"><span class=mi>public</span> Estimated Environmental Impact (if interventions are implemented)</div>
                 <div class="impact-row">
                     <div class="impact-item">
                         <div class="impact-num">{r_area} km²</div>
@@ -948,7 +959,7 @@ with tab_results:
         col_metrics, col_dist = st.columns([1.1, 1])
 
         with col_metrics:
-            st.markdown('<p class="section-header">🗺️ Output Maps</p>', unsafe_allow_html=True)
+            st.markdown('<p class="section-header"><span class=mi>map</span> Output Maps</p>', unsafe_allow_html=True)
 
             ml_map = os.path.join(OUTPUT_DIR, "ml_landcover_map.png")
             fused_map = os.path.join(OUTPUT_DIR, "fused_landcover_map.png")
@@ -956,7 +967,7 @@ with tab_results:
             rec_map = os.path.join(OUTPUT_DIR, "recommendation_map.png")
             rgb_map = os.path.join(OUTPUT_DIR, "rgb_composite.png")
 
-            map_tabs = st.tabs(["🤖 ML Classification", "🔬 Fused Map", "🌱 NDVI", "⚡ Recommendations", "🛰 RGB", "🗺️ Interactive Map"])
+            map_tabs = st.tabs([":material/smart_toy: ML Classification", ":material/biotech: Fused Map", ":material/potted_plant: NDVI", ":material/bolt: Recommendations", ":material/satellite_alt: RGB", ":material/map: Interactive Map"])
 
             with map_tabs[0]:
                 if os.path.exists(ml_map):
@@ -985,7 +996,7 @@ with tab_results:
 
             with map_tabs[5]:  # Interactive Folium map
                 if not FOLIUM_AVAILABLE:
-                    st.warning("📦 Install folium: `pip install folium` then restart the app.")
+                    st.warning(":material/inventory_2: Install folium: `pip install folium` then restart the app.")
                 elif not results.get("loaded"):
                     st.info("Run the scientific pipeline first to generate zone data.")
                 else:
@@ -1045,12 +1056,12 @@ with tab_results:
                     folium.TileLayer(
                         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
                         attr="Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
-                        name="🌑 Dark Base", overlay=False, control=True, max_zoom=16,
+                        name="Dark Base", overlay=False, control=True, max_zoom=16,
                     ).add_to(_m)
                     folium.TileLayer(
                         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
                         attr="Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics",
-                        name="🛰️ Satellite", overlay=False, control=True, max_zoom=16,
+                        name="Satellite", overlay=False, control=True, max_zoom=16,
                     ).add_to(_m)
 
                     _pri_color = {"High":"#e63946","Medium":"#f5a623","Low":"#4ade80","None":"#6b7280"}
@@ -1087,11 +1098,11 @@ with tab_results:
                                 <b style="color:#e6edf3;">Soil:</b> <span style="color:#c9d1d9;">{_soil}</span> &nbsp;
                                 <b style="color:#e6edf3;">Rain:</b> <span style="color:#c9d1d9;">{_rain} mm</span><br>
                                 <hr style="border-color:#30363d; margin:6px 0;">
-                                <b style="color:#4ade80;">🌱 Species:</b><br>
+                                <b style="color:#4ade80;">Species:</b><br>
                                 <span style="color:#c9d1d9; font-size:11px;">{_sp}</span><br>
-                                <b style="color:#4ade80;">🏛️ Scheme:</b><br>
+                                <b style="color:#4ade80;">Scheme:</b><br>
                                 <span style="color:#c9d1d9; font-size:11px;">{_sc}</span><br>
-                                <b style="color:#f5a623;">💰 Est. Cost:</b>
+                                <b style="color:#f5a623;">Est. Cost:</b>
                                 <span style="color:#c9d1d9;">₹{_cost} L</span>
                             </div>
                         </div>
@@ -1111,7 +1122,7 @@ with tab_results:
                     <div style="position:fixed; bottom:30px; left:30px; z-index:1000;
                                 background:#161b22; border:1px solid #30363d; border-radius:8px;
                                 padding:12px 16px; font-family:Arial; font-size:12px; color:#e6edf3;">
-                        <div style="font-weight:700; color:#4ade80; margin-bottom:6px;">🌿 GeoGreen Priority</div>
+                        <div style="font-weight:700; color:#4ade80; margin-bottom:6px;">GeoGreen Priority</div>
                         <div><span style="color:#e63946;">●</span> High Priority (r=7)</div>
                         <div><span style="color:#f5a623;">●</span> Medium Priority (r=5)</div>
                         <div><span style="color:#4ade80;">●</span> Low Priority (r=4)</div>
@@ -1122,10 +1133,10 @@ with tab_results:
                     folium.LayerControl().add_to(_m)
 
                     embed_html(_m.get_root().render(), height=520)
-                    st.caption(f"🗺️ Showing {len(_plot_df):,} zones · Click any circle for full zone details · Toggle layers in top-right")
+                    st.caption(f":material/map: Showing {len(_plot_df):,} zones · Click any circle for full zone details · Toggle layers in top-right")
 
         with col_dist:
-            st.markdown('<p class="section-header">📊 Land Cover Distribution</p>', unsafe_allow_html=True)
+            st.markdown('<p class="section-header"><span class=mi>bar_chart</span> Land Cover Distribution</p>', unsafe_allow_html=True)
 
             if results.get("loaded") and "class_dist" in results:
                 class_dist = results["class_dist"]
@@ -1161,7 +1172,7 @@ with tab_results:
                 st.markdown("<br>", unsafe_allow_html=True)
 
                 # Priority breakdown
-                st.markdown('<p class="section-header">⚡ Priority Breakdown</p>', unsafe_allow_html=True)
+                st.markdown('<p class="section-header"><span class=mi>bolt</span> Priority Breakdown</p>', unsafe_allow_html=True)
 
                 hp = results.get("high_priority", 0)
                 mp = results.get("medium_priority", 0)
@@ -1172,15 +1183,15 @@ with tab_results:
                 <div style="display:flex; gap:12px; margin-bottom:16px;">
                     <div class="stat-card" style="flex:1">
                         <div class="stat-value" style="color:#ff6b6b;">{hp:,}</div>
-                        <div class="stat-label">🔴 High Priority</div>
+                        <div class="stat-label"><span class=dot style=background:#e63946></span> High Priority</div>
                     </div>
                     <div class="stat-card" style="flex:1">
                         <div class="stat-value" style="color:#f5a623;">{mp:,}</div>
-                        <div class="stat-label">🟡 Medium</div>
+                        <div class="stat-label"><span class=dot style=background:#f5a623></span> Medium</div>
                     </div>
                     <div class="stat-card" style="flex:1">
                         <div class="stat-value" style="color:#4ade80;">{lp:,}</div>
-                        <div class="stat-label">🟢 Low</div>
+                        <div class="stat-label"><span class=dot style=background:#4ade80></span> Low</div>
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -1188,7 +1199,7 @@ with tab_results:
                 # ML vs Rule-based note
                 st.markdown("""
                 <div style="background:#161b22; border:1px solid #30363d; border-radius:10px; padding:16px; margin-top:8px;">
-                    <div style="font-size:0.8rem; color:#8b949e; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">🤖 AI Model Used</div>
+                    <div style="font-size:0.8rem; color:#8b949e; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;"><span class=mi>smart_toy</span> AI Model Used</div>
                     <div style="font-size:0.85rem; color:#c9d1d9; line-height:1.5;">
                         <strong style="color:#4ade80;">ESA WorldCover 2021</strong> — pretrained U-Net + Random Forest ensemble.<br>
                         Trained on Sentinel-1 SAR + Sentinel-2 MSI globally.<br>
@@ -1206,7 +1217,7 @@ with tab_results:
 # ─────────────────────────────────────────────────────────────────────
 with tab_recs:
     if not results.get("loaded"):
-        st.info("📊 Run the scientific pipeline first to generate recommendations.")
+        st.info(":material/bar_chart: Run the scientific pipeline first to generate recommendations.")
     else:
         df = results["df"]
         hp  = results["high_priority"]
@@ -1248,18 +1259,18 @@ with tab_recs:
 
         # ── 3 Sub-Tabs ──────────────────────────────────────────────
         sub_cards, sub_schemes, sub_table = st.tabs([
-            "🌿 Action Cards + Species",
-            "🏛️ Government Schemes",
-            "📊 Priority Zone Table"
+            ":material/eco: Action Cards + Species",
+            ":material/account_balance: Government Schemes",
+            ":material/bar_chart: Priority Zone Table"
         ])
 
-        icons = {"Tree Cover":"🌲","Shrubland":"🌿","Grassland":"🌾","Cropland":"🌻",
-                 "Built-up":"🏘️","Bare / Sparse":"🏜️","Water":"💧","No Data":"❓"}
+        icons = {"Tree Cover":"<span class=mi>forest</span>","Shrubland":"<span class=mi>eco</span>","Grassland":"<span class=mi>grass</span>","Cropland":"<span class=mi>agriculture</span>",
+                 "Built-up":"<span class=mi>location_city</span>","Bare / Sparse":"<span class=mi>landscape</span>","Water":"<span class=mi>water_drop</span>","No Data":"<span class=mi>help</span>"}
         badge_map = {
-            "High":   '<span class="badge-high">🔴 High</span>',
-            "Medium": '<span class="badge-medium">🟡 Medium</span>',
-            "Low":    '<span class="badge-low">🟢 Low</span>',
-            "None":   '<span class="badge-low">➖ None</span>',
+            "High":   '<span class="badge-high"><span class=dot style=background:#e63946></span> High</span>',
+            "Medium": '<span class="badge-medium"><span class=dot style=background:#f5a623></span> Medium</span>',
+            "Low":    '<span class="badge-low"><span class=dot style=background:#4ade80></span> Low</span>',
+            "None":   '<span class="badge-low"><span class=mi>remove</span> None</span>',
         }
 
         # ─── Sub-Tab 1: Action Cards ──────────────────────────────
@@ -1295,7 +1306,7 @@ with tab_recs:
             for _, row in unique_recs.iterrows():
                 if str(row["recommendation"]) in ("No Intervention Needed", "nan"):
                     continue
-                icon  = icons.get(str(row["dominant_class_label"]), "📌")
+                icon  = icons.get(str(row["dominant_class_label"]), "<span class=mi>push_pin</span>")
                 badge = badge_map.get(str(row["priority"]), "")
                 zcount = int(row["zone_count"])
                 area   = round(zcount * results["zone_area_m2"] / 1e6, 1)
@@ -1309,9 +1320,9 @@ with tab_recs:
                     au = str(row.get("authority",""))
                     it = str(row.get("intervention_type",""))
                     if sp:
-                        sp_html = f'<div style="font-size:0.78rem; color:#4ade80; margin-top:6px;">🌱 <strong>Species:</strong> {sp}</div>'
+                        sp_html = f'<div style="font-size:0.78rem; color:#4ade80; margin-top:6px;"><span class=mi>potted_plant</span> <strong>Species:</strong> {sp}</div>'
                     if sc:
-                        sc_html = f'<div style="font-size:0.77rem; color:#8b949e; margin-top:3px;">🏛️ <strong>Scheme:</strong> {sc} &nbsp;·&nbsp; {au} &nbsp;·&nbsp; <em>{it}</em></div>'
+                        sc_html = f'<div style="font-size:0.77rem; color:#8b949e; margin-top:3px;"><span class=mi>account_balance</span> <strong>Scheme:</strong> {sc} &nbsp;·&nbsp; {au} &nbsp;·&nbsp; <em>{it}</em></div>'
 
                 cost_html = f'<div style="font-size:0.72rem; color:#f5a623; margin-top:4px;">₹{cost_l:.1f} L est.</div>' if cost_l else ""
 
@@ -1338,7 +1349,7 @@ with tab_recs:
             dl_buf = io.BytesIO()
             with pd.ExcelWriter(dl_buf, engine="openpyxl") as w:
                 fdf.to_excel(w, index=False, sheet_name="Recommendations")
-            st.download_button("⬇️ Download Filtered Recommendations (Excel)", dl_buf.getvalue(),
+            st.download_button(":material/download: Download Filtered Recommendations (Excel)", dl_buf.getvalue(),
                                "geogreen_recommendations.xlsx",
                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                key="dl_cards")
@@ -1384,7 +1395,7 @@ with tab_recs:
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
                             <div style="flex:1; min-width:200px;">
                                 <div style="font-size:1rem; font-weight:700; color:#ffffff; margin-bottom:4px;">
-                                    🏛️ {row['scheme']}
+                                    <span class=mi>account_balance</span> {row['scheme']}
                                 </div>
                                 <div style="font-size:0.78rem; color:#8b949e; margin-bottom:6px;">
                                     <strong style="color:#c9d1d9;">Authority:</strong> {row['authority']} &nbsp;·&nbsp;
@@ -1417,19 +1428,19 @@ with tab_recs:
                 st.markdown(f"""
                 <div style="background:rgba(46,160,67,0.1); border:1px solid #2ea043; border-radius:10px;
                             padding:16px 20px; margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-size:0.9rem; font-weight:700; color:#4ade80;">💰 Total Estimated Budget (High + Medium Priority)</div>
+                    <div style="font-size:0.9rem; font-weight:700; color:#4ade80;"><span class=mi>payments</span> Total Estimated Budget (High + Medium Priority)</div>
                     <div style="font-size:1.6rem; font-weight:800; color:#ffffff;">₹{grand_total/1e7:.1f} Crore</div>
                 </div>
                 """, unsafe_allow_html=True)
 
                 st.markdown("<br>", unsafe_allow_html=True)
-                st.caption("💡 Note: Costs are indicative based on GoI CAMPA/GIM/PMKSY standard rates. Actual costs subject to site DPR and state matching funds.")
+                st.caption(":material/lightbulb: Note: Costs are indicative based on GoI CAMPA/GIM/PMKSY standard rates. Actual costs subject to site DPR and state matching funds.")
 
                 # Download scheme summary
                 dl_scheme = io.BytesIO()
                 with pd.ExcelWriter(dl_scheme, engine="openpyxl") as w:
                     scheme_agg.to_excel(w, index=False, sheet_name="Scheme Summary")
-                st.download_button("⬇️ Download Scheme Budget Summary (Excel)", dl_scheme.getvalue(),
+                st.download_button(":material/download: Download Scheme Budget Summary (Excel)", dl_scheme.getvalue(),
                                    "geogreen_scheme_budget.xlsx",
                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                    key="dl_schemes")
@@ -1545,7 +1556,7 @@ with tab_recs:
             dl_tbl = io.BytesIO()
             with pd.ExcelWriter(dl_tbl, engine="openpyxl") as w:
                 display_df.to_excel(w, index=False, sheet_name="Priority Zones")
-            st.download_button("⬇️ Download Zone Table (Excel)", dl_tbl.getvalue(),
+            st.download_button(":material/download: Download Zone Table (Excel)", dl_tbl.getvalue(),
                                "geogreen_priority_zones.xlsx",
                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                key="dl_table")
@@ -1576,7 +1587,7 @@ with tab_analyze:
             key="live_upload"
         )
         st.markdown("---")
-        st.subheader("📍 Coordinates (optional)")
+        st.subheader(":material/location_on: Coordinates (optional)")
         st.caption("Excel/CSV with columns: **file_name**, **lat**, **long**")
         coord_file = st.file_uploader("Upload coordinates", type=['xlsx','xls','csv'], key="coord_file")
         st.markdown("---")
@@ -1586,10 +1597,10 @@ with tab_analyze:
         st.markdown("""
         **Colour Legend:**
         <div style="font-size:0.82rem; line-height:1.8; color:#c9d1d9;">
-        🟩 <strong style="color:#4ade80;">Green</strong> outline — Vegetation<br>
-        🟫 <strong style="color:#cd7f32;">Brown</strong> outline — Bare/Sparse land<br>
-        🟥 <strong style="color:#ff4444;">Red</strong> outline — Built-up/Urban<br>
-        🟦 <strong style="color:#4895ef;">Blue</strong> outline — Water bodies
+        <span class=swatch style=background:#4ade80></span> <strong style="color:#4ade80;">Green</strong> outline — Vegetation<br>
+        <span class=swatch style=background:#cd7f32></span> <strong style="color:#cd7f32;">Brown</strong> outline — Bare/Sparse land<br>
+        <span class=swatch style=background:#ff4444></span> <strong style="color:#ff4444;">Red</strong> outline — Built-up/Urban<br>
+        <span class=swatch style=background:#4895ef></span> <strong style="color:#4895ef;">Blue</strong> outline — Water bodies
         </div>
         """, unsafe_allow_html=True)
 
@@ -1616,20 +1627,20 @@ with tab_analyze:
                 if fname_col and lat_col and lon_col:
                     for _, row in coord_df.iterrows():
                         coord_lookup[str(row[fname_col]).strip()] = (_parse_coord(row[lat_col]), _parse_coord(row[lon_col]))
-                    st.success(f"✅ Loaded {len(coord_lookup)} coordinate entries")
+                    st.success(f":material/check_circle: Loaded {len(coord_lookup)} coordinate entries")
             except Exception as e:
                 st.error(f"Failed to read coordinates: {e}")
 
         if not uploaded_files:
             st.markdown("""
             <div style="border:2px dashed #30363d; border-radius:12px; padding:60px; text-align:center;">
-                <div style="font-size:2rem; margin-bottom:12px;">🛰️</div>
+                <div style="font-size:2rem; margin-bottom:12px;"><span class=mi>satellite_alt</span></div>
                 <div style="color:#8b949e; font-size:0.9rem;">Upload satellite images from the left panel to begin analysis</div>
             </div>
             """, unsafe_allow_html=True)
         else:
             for uploaded_file in uploaded_files:
-                with st.expander(f"📷 {uploaded_file.name}", expanded=True):
+                with st.expander(f":material/photo_camera: {uploaded_file.name}", expanded=True):
                     c1, c2 = st.columns([1, 2])
 
                     with c1:
@@ -1651,17 +1662,17 @@ with tab_analyze:
                         lat, lon = None, None
                         if fname in coord_lookup:
                             lat, lon = coord_lookup[fname]
-                            st.success(f"📍 {lat:.4f}°N, {lon:.4f}°E")
+                            st.success(f":material/location_on: {lat:.4f}°N, {lon:.4f}°E")
                         else:
                             base = os.path.splitext(fname)[0]
                             for key in coord_lookup:
                                 if os.path.splitext(key)[0] == base:
                                     lat, lon = coord_lookup[key]
-                                    st.success(f"📍 {lat:.4f}°N, {lon:.4f}°E")
+                                    st.success(f":material/location_on: {lat:.4f}°N, {lon:.4f}°E")
                                     break
 
-                        if st.button(f"🔍 Analyze", key=f"btn_{fname}"):
-                            with st.spinner("🤖 Running classification…"):
+                        if st.button(f":material/search: Analyze", key=f"btn_{fname}"):
+                            with st.spinner(":material/smart_toy: Running classification…"):
                                 try:
                                     cv_stats, seg_mask, overlay = analyze_land_cover(tmp_path, n_clusters=n_clusters)
                                     climate_info = {}
@@ -1683,9 +1694,9 @@ with tab_analyze:
                     with c2:
                         if f"res_{fname}" in st.session_state:
                             res = st.session_state[f"res_{fname}"]
-                            st.subheader("🗺️ Results")
+                            st.subheader(":material/map: Results")
 
-                            r_tab1, r_tab2, r_tab3 = st.tabs(["🎨 Maps", "🌦️ Climate", "📋 Actions"])
+                            r_tab1, r_tab2, r_tab3 = st.tabs([":material/palette: Maps", ":material/partly_cloudy_day: Climate", ":material/assignment: Actions"])
 
                             with r_tab1:
                                 rc1, rc2 = st.columns(2)
@@ -1696,10 +1707,10 @@ with tab_analyze:
 
                                 st.markdown("**Land Cover Statistics**")
                                 m1, m2, m3, m4 = st.columns(4)
-                                m1.metric("🌿 Vegetation", f"{res['cv_stats'].get('Vegetation',0):.1f}%")
-                                m2.metric("💧 Water", f"{res['cv_stats'].get('Water',0):.1f}%")
-                                m3.metric("🏜️ Bare/Sparse", f"{res['cv_stats'].get('Bare/Sparse',0):.1f}%")
-                                m4.metric("🏘️ Built-up", f"{res['cv_stats'].get('Built-up',0):.1f}%")
+                                m1.metric(":material/eco: Vegetation", f"{res['cv_stats'].get('Vegetation',0):.1f}%")
+                                m2.metric(":material/water_drop: Water", f"{res['cv_stats'].get('Water',0):.1f}%")
+                                m3.metric(":material/landscape: Bare/Sparse", f"{res['cv_stats'].get('Bare/Sparse',0):.1f}%")
+                                m4.metric(":material/location_city: Built-up", f"{res['cv_stats'].get('Built-up',0):.1f}%")
 
                             with r_tab2:
                                 if res["lat"]:
@@ -1726,7 +1737,7 @@ with tab_analyze:
                                 with pd.ExcelWriter(excel_buf, engine='openpyxl') as writer:
                                     pd.DataFrame(res["recs"]).to_excel(writer, index=False, sheet_name="Recommendations")
                                     pd.DataFrame([res["cv_stats"]]).to_excel(writer, index=False, sheet_name="Land Cover Stats")
-                                st.download_button("⬇️ Download Report (Excel)", excel_buf.getvalue(),
+                                st.download_button(":material/download: Download Report (Excel)", excel_buf.getvalue(),
                                                    file_name=f"report_{fname}.xlsx",
                                                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
@@ -1737,7 +1748,7 @@ with tab_report:
     if results.get("summary_text"):
         st.markdown("""
         <div style="background:#161b22; border:1px solid #30363d; border-radius:10px; padding:20px; margin-bottom:20px;">
-            <div style="font-size:0.8rem; color:#8b949e; text-transform:uppercase; font-weight:600; letter-spacing:0.05em; margin-bottom:8px;">📄 Auto-Generated Analysis Report</div>
+            <div style="font-size:0.8rem; color:#8b949e; text-transform:uppercase; font-weight:600; letter-spacing:0.05em; margin-bottom:8px;"><span class=mi>description</span> Auto-Generated Analysis Report</div>
             <div style="font-size:0.82rem; color:#4ade80;">Generated from real Sentinel-2 satellite data · Sehore District, Madhya Pradesh</div>
         </div>
         """, unsafe_allow_html=True)
@@ -1748,17 +1759,17 @@ with tab_report:
             report_path = os.path.join(OUTPUT_DIR, "summary_statistics.txt")
             if os.path.exists(report_path):
                 with open(report_path, "rb") as f:
-                    st.download_button("⬇️ Download Summary Report (.txt)", f, "geogreen_summary.txt", "text/plain")
+                    st.download_button(":material/download: Download Summary Report (.txt)", f, "geogreen_summary.txt", "text/plain")
         with col_dl2:
             rec_csv_path = os.path.join(OUTPUT_DIR, "recommendations.csv")
             if os.path.exists(rec_csv_path) and results.get("loaded"):
                 excel_buf = io.BytesIO()
                 with pd.ExcelWriter(excel_buf, engine='openpyxl') as writer:
                     results["df"].to_excel(writer, index=False, sheet_name="Zone Recommendations")
-                st.download_button("⬇️ Download All Zones (.xlsx)", excel_buf.getvalue(), "geogreen_all_zones.xlsx",
+                st.download_button(":material/download: Download All Zones (.xlsx)", excel_buf.getvalue(), "geogreen_all_zones.xlsx",
                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     else:
-        st.info("📄 Run the scientific pipeline (`python src/main.py`) to generate the full report.")
+        st.info(":material/description: Run the scientific pipeline (`python src/main.py`) to generate the full report.")
 
 # ── Footer ────────────────────────────────────────────────────────────
 st.markdown("""
@@ -1768,7 +1779,7 @@ st.markdown("""
         GeoGreen Revolution AI · Pilot Region: Sehore District, Madhya Pradesh, India<br>
         ML Model: <a href="https://esa-worldcover.org/" target="_blank" style="color:#4ade80;">ESA WorldCover 2021</a> 
         (U-Net + Random Forest, CC BY 4.0) · Satellite Data: Copernicus Sentinel-2 L2A<br>
-        <em>Built for a Greener India 🌿</em>
+        <em>Built for a Greener India <span class=mi>eco</span></em>
     </div>
 </div>
 """, unsafe_allow_html=True)
