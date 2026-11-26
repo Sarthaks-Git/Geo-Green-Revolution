@@ -286,15 +286,48 @@ hr { border-color: #21262d !important; }
 
 # ── Constants ────────────────────────────────────────────────────────
 OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
-PIXEL_SIZE_M = 10  # Sentinel-2 L2A at 10m resolution
-TOTAL_PIXELS = 3_173_926  # From the last run (1946×1631)
-AREA_KM2 = round(TOTAL_PIXELS * PIXEL_SIZE_M * PIXEL_SIZE_M / 1e6, 1)  # ~317 km²
+PIXEL_SIZE_M = 10      # Sentinel-2 L2A native resolution — fallback when no metadata
+DEFAULT_GRID_SIZE = 50  # zone size in pixels — fallback when no metadata
+
+
+def fmt_count(n):
+    """Human-friendly number: 950 → '950', 52_000 → '52K', 1_250_000 → '1.2M'."""
+    n = float(n or 0)
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.0f}K"
+    return f"{n:.0f}"
+
+
+def load_run_metadata():
+    """Image size / georeferencing / grid size written by src/main.py (None if absent)."""
+    import json
+    path = os.path.join(OUTPUT_DIR, "run_metadata.json")
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def infer_grid_size(df):
+    """Zone size in pixels from the spacing of zone origins (for outputs without metadata)."""
+    for col in ("col_start", "row_start"):
+        if col in df.columns:
+            starts = np.unique(df[col].to_numpy())
+            if len(starts) > 1:
+                return int(np.diff(starts).min())
+    return DEFAULT_GRID_SIZE
+
 
 # ── Helper: load output data ─────────────────────────────────────────
 def load_results():
     rec_csv = os.path.join(OUTPUT_DIR, "recommendations.csv")
     summary_txt = os.path.join(OUTPUT_DIR, "summary_statistics.txt")
-    results = {"loaded": False}
+    results = {"loaded": False, "meta": load_run_metadata()}
 
     if os.path.exists(rec_csv):
         try:
@@ -305,7 +338,18 @@ def load_results():
                 from analysis import enrich_zone_recommendations
                 df = enrich_zone_recommendations(df)
             except Exception as enrich_err:
-                pass  # graceful fallback — run without enrichment
+                # graceful fallback — run without enrichment, but say why
+                results["enrich_error"] = str(enrich_err)
+
+            # ── Geometry: real values from the run, else best estimates ──
+            meta = results["meta"] or {}
+            grid = int(meta.get("grid_size") or infer_grid_size(df))
+            px_w = float(meta.get("pixel_width_m") or PIXEL_SIZE_M)
+            px_h = float(meta.get("pixel_height_m") or PIXEL_SIZE_M)
+            zone_area_m2 = (grid * px_w) * (grid * px_h)
+            results["grid_size"] = grid
+            results["zone_area_m2"] = zone_area_m2
+            results["area_km2"] = round(float(meta.get("area_km2") or len(df) * zone_area_m2 / 1e6), 1)
 
             results["df"] = df
             results["loaded"] = True
@@ -316,6 +360,7 @@ def load_results():
             results["high_priority"] = int((df["priority"] == "High").sum())
             results["medium_priority"] = int((df["priority"] == "Medium").sum())
             results["low_priority"] = int((df["priority"] == "Low").sum())
+            results["needs_intervention"] = results["high_priority"] + results["medium_priority"]
 
             # Land cover distribution from dominant_class_label
             class_dist = df["dominant_class_label"].value_counts(normalize=True) * 100
@@ -327,7 +372,7 @@ def load_results():
             # Water zones
             water_zones = df[df["dominant_class_label"] == "Water"]
             results["water_zone_count"] = len(water_zones)
-            results["water_area_km2"] = round(len(water_zones) * (50 * 10 / 1000) ** 2, 2)
+            results["water_area_km2"] = round(len(water_zones) * zone_area_m2 / 1e6, 2)
 
             # Grassland to forest potential (main restoration target)
             grass_zones = df[df["dominant_class_label"] == "Grassland"]
@@ -337,7 +382,6 @@ def load_results():
 
             # Impact estimates
             restorable_zones = results["high_priority"]
-            zone_area_m2 = 50 * PIXEL_SIZE_M * 50 * PIXEL_SIZE_M
             trees_possible = int(restorable_zones * zone_area_m2 / 25)  # 1 tree per 5x5m
             results["trees_possible"] = trees_possible
             results["co2_tonnes_yr"] = round(trees_possible * 21 / 1000, 0)
@@ -360,6 +404,39 @@ def load_results():
     return results
 
 
+def save_upload(uploaded_file, suffix):
+    """Write a Streamlit upload to a temp file and return its path."""
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
+        f.write(uploaded_file.getbuffer())
+        return f.name
+
+
+def run_pipeline_from_paths(sat_path, clim_path, wc_path=None, cleanup=()):
+    """
+    Run src/main.py on the given files. Temp files in `cleanup` are always deleted.
+    On success, set a flag and rerun so the success banner shows on the refreshed page
+    (calling st.success right before st.rerun() would be wiped immediately).
+    """
+    from main import main as run_pipeline
+    ok = False
+    try:
+        run_pipeline(satellite_path=sat_path, climate_path=clim_path, worldcover_path=wc_path)
+        ok = True
+    except Exception as e:
+        st.error(f"Pipeline failed: {e}")
+        st.exception(e)
+    finally:
+        for p in cleanup:
+            if p:
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+    if ok:
+        st.session_state["pipeline_just_ran"] = True
+        st.rerun()
+
+
 # ══════════════════════════════════════════════════════════════════════
 # HERO SECTION
 # ══════════════════════════════════════════════════════════════════════
@@ -380,12 +457,14 @@ st.markdown("""
 # ── KPI Cards ────────────────────────────────────────────────────────
 results = load_results()
 
+area_str = f"{results['area_km2']:,.0f} km²" if results.get("area_km2") else "—"
+
 c1, c2, c3, c4, c5 = st.columns(5)
 with c1:
-    st.markdown("""
+    st.markdown(f"""
     <div class="kpi-card">
         <div class="kpi-label">Region Area Analysed</div>
-        <div class="kpi-value">317 km²</div>
+        <div class="kpi-value">{area_str}</div>
         <div class="kpi-sub">Sehore District, MP</div>
     </div>""", unsafe_allow_html=True)
 with c2:
@@ -405,19 +484,19 @@ with c3:
         <div class="kpi-sub">Needing intervention</div>
     </div>""", unsafe_allow_html=True)
 with c4:
-    trees = results.get("trees_possible", 0)
+    trees = results.get("trees_possible")
     st.markdown(f"""
     <div class="kpi-card">
         <div class="kpi-label">Trees Plantable</div>
-        <div class="kpi-value">{trees//1_000_000:.1f}M</div>
+        <div class="kpi-value">{fmt_count(trees) if trees is not None else "—"}</div>
         <div class="kpi-sub">Estimated potential</div>
     </div>""", unsafe_allow_html=True)
 with c5:
-    co2 = results.get("co2_tonnes_yr", 0)
+    co2 = results.get("co2_tonnes_yr")
     st.markdown(f"""
     <div class="kpi-card">
         <div class="kpi-label">CO₂ Offset / Year</div>
-        <div class="kpi-value">{int(co2//1000)}K+</div>
+        <div class="kpi-value">{fmt_count(co2) + " t" if co2 is not None else "—"}</div>
         <div class="kpi-sub">Tonnes if restored</div>
     </div>""", unsafe_allow_html=True)
 
@@ -444,6 +523,13 @@ st.markdown("""
 <br>
 """, unsafe_allow_html=True)
 
+if st.session_state.pop("pipeline_just_ran", False):
+    st.success("✅ Pipeline complete! See the **📊 Scientific Results** and **📋 Recommendations** tabs.")
+    st.balloons()
+
+if results.get("enrich_error"):
+    st.warning(f"Recommendations loaded without species/scheme/cost enrichment: {results['enrich_error']}")
+
 # ══════════════════════════════════════════════════════════════════════
 # MAIN TABS
 # ══════════════════════════════════════════════════════════════════════
@@ -464,13 +550,18 @@ with tab_exec:
     _loaded = results.get("loaded", False)
 
     # ── Headline ─────────────────────────────────────────────────────
-    st.markdown("""
+    if _loaded:
+        _headline = (f"{area_str} Analysed From Space.<br>"
+                     f'<span style="color:#4ade80;">{results["needs_intervention"]:,} Zones Need Intervention.</span>')
+    else:
+        _headline = ('Satellite Land Analysis.<br>'
+                     '<span style="color:#4ade80;">Run the pipeline to see results.</span>')
+    st.markdown(f"""
     <div style="text-align:center; padding:32px 0 24px;">
         <div style="font-size:0.8rem; color:#4ade80; font-weight:700; letter-spacing:.15em;
                     text-transform:uppercase; margin-bottom:10px;">Pilot Study · Sehore District, Madhya Pradesh, India</div>
         <div style="font-size:2.4rem; font-weight:800; color:#ffffff; line-height:1.15; margin-bottom:12px;">
-            317 km² Analysed From Space.<br>
-            <span style="color:#4ade80;">1,001 Zones Need Intervention.</span>
+            {_headline}
         </div>
         <div style="font-size:1rem; color:#8b949e; max-width:640px; margin:0 auto; line-height:1.6;">
             GeoGreen Revolution is an AI-powered geospatial decision-support system that turns 
@@ -526,8 +617,8 @@ with tab_exec:
 
             findings = [
                 ("🔴", str(hp), "High-priority zones", "Needing immediate greening intervention", "#e63946"),
-                ("🌲", f"{trees//1_000_000:.1f}M", "Trees plantable", f"Across {r_area} km² of restorable land", "#4ade80"),
-                ("🌬️", f"{int(co2//1000)}K t", "CO₂ offset/year", "If all High Priority zones are restored", "#58a6ff"),
+                ("🌲", fmt_count(trees), "Trees plantable", f"Across {r_area} km² of restorable land", "#4ade80"),
+                ("🌬️", f"{fmt_count(co2)} t", "CO₂ offset/year", "If all High Priority zones are restored", "#58a6ff"),
                 ("💧", f"{warea} km²", "Water bodies", "Identified for Amrit Sarovar scheme protection", "#4895ef"),
                 ("💰", f"₹{cost} Cr", "Estimated budget", "High+Medium zones via CAMPA/GIM/PMKSY schemes", "#f5a623"),
             ]
@@ -564,8 +655,11 @@ with tab_exec:
                 "Soil testing for zone-specific validation",
             ], "#e63946", "🔴"),
             ("Phase 2", "6–18 months", "Afforestation & Restoration", [
-                "Plant 2–4M trees in High Priority grassland zones",
-                "Desilt 14 water body zones (Amrit Sarovar Mission)",
+                (f"Plant ~{fmt_count(results['trees_possible'])} trees in High Priority zones"
+                 if _loaded else "Plant native trees in High Priority zones"),
+                (f"Desilt {results['water_zone_count']} water body "
+                 f"zone{'' if results['water_zone_count'] == 1 else 's'} (Amrit Sarovar Mission)"
+                 if _loaded else "Desilt water body zones (Amrit Sarovar Mission)"),
                 "Install drip irrigation for Cropland zones (PMKSY)",
                 "Trigger MGNREGS work in rural zones (employment)",
             ], "#f5a623", "🟡"),
@@ -716,24 +810,11 @@ with tab_pipeline:
                 st.error("❌ Satellite .tif and Climate .csv are both required.")
             else:
                 with st.spinner("🤖 Running AI Pipeline… this may take 1–3 minutes for large images."):
-                    try:
-                        from main import main as run_pipeline
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=".tif") as f1:
-                            f1.write(sci_sat_file.getbuffer()); sat_path = f1.name
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as f2:
-                            f2.write(sci_clim_file.getbuffer()); clim_path = f2.name
-                        wc_path = None
-                        if sci_wc_file:
-                            with tempfile.NamedTemporaryFile(delete=False, suffix=".tif") as f3:
-                                f3.write(sci_wc_file.getbuffer()); wc_path = f3.name
-                        run_pipeline(satellite_path=sat_path, climate_path=clim_path, worldcover_path=wc_path)
-                        st.cache_data.clear()
-                        st.success("✅ Pipeline complete! Go to the **📊 Scientific Results** and **📋 Recommendations** tabs to see your results.")
-                        st.balloons()
-                        st.rerun()
-                    except Exception as e:
-                        st.error(f"Pipeline failed: {e}")
-                        st.exception(e)
+                    sat_path = save_upload(sci_sat_file, ".tif")
+                    clim_path = save_upload(sci_clim_file, ".csv")
+                    wc_path = save_upload(sci_wc_file, ".tif") if sci_wc_file else None
+                    run_pipeline_from_paths(sat_path, clim_path, wc_path,
+                                            cleanup=[sat_path, clim_path, wc_path])
 
     # ── Option B: Individual band files ───────────────────────────────
     with pipe_tab2:
@@ -779,25 +860,10 @@ with tab_pipeline:
                         st.error(f"Stacking failed: {e}"); stacked_path = None
                 if stacked_path:
                     with st.spinner("🤖 Running AI Pipeline… this may take 1–3 minutes."):
-                        try:
-                            from main import main as run_pipeline
-                            with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as fc:
-                                fc.write(bands_clim_file.getbuffer()); clim_path = fc.name
-                            wc_path = None
-                            if bands_wc_file:
-                                with tempfile.NamedTemporaryFile(delete=False, suffix=".tif") as fw:
-                                    fw.write(bands_wc_file.getbuffer()); wc_path = fw.name
-                            run_pipeline(satellite_path=stacked_path, climate_path=clim_path, worldcover_path=wc_path)
-                            st.cache_data.clear()
-                            st.success("✅ Pipeline complete! Go to **📊 Scientific Results** and **📋 Recommendations** tabs.")
-                            st.balloons()
-                            st.rerun()
-                        except Exception as e:
-                            st.error(f"Pipeline failed: {e}")
-                            st.exception(e)
-                        finally:
-                            try: os.remove(stacked_path)
-                            except: pass
+                        clim_path = save_upload(bands_clim_file, ".csv")
+                        wc_path = save_upload(bands_wc_file, ".tif") if bands_wc_file else None
+                        run_pipeline_from_paths(stacked_path, clim_path, wc_path,
+                                                cleanup=[stacked_path, clim_path, wc_path])
 
 # ─────────────────────────────────────────────────────────────────────
 # TAB 2: SCIENTIFIC RESULTS
@@ -904,32 +970,42 @@ with tab_results:
                     _idf = results["df"].copy()
 
                     # ── Coordinate conversion ───────────────────────
-                    # Try rasterio for real coords, fall back to approx Sehore bounds
+                    # 1) bounds recorded by the pipeline run (correct even for uploaded files)
+                    # 2) else read data/satellite/*.tif  3) else approx Sehore bounds
                     _geo = {"lat_min":22.62,"lat_max":23.18,"lon_min":76.88,"lon_max":77.62,
                             "img_h":1631,"img_w":1946}
-                    try:
-                        import rasterio
-                        from rasterio.crs import CRS as _CRS
-                        from rasterio.warp import transform_bounds as _tb
-                        _sat_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "satellite")
-                        _tifs = [f for f in os.listdir(_sat_dir) if f.endswith(".tif")] if os.path.exists(_sat_dir) else []
-                        if _tifs:
-                            with rasterio.open(os.path.join(_sat_dir, _tifs[0])) as _src:
-                                _b = _src.bounds
-                                _crs = _src.crs
-                                _h, _w = _src.height, _src.width
-                            if _crs and not _crs.is_geographic:
-                                _l,_bo,_r,_t = _tb(_crs, _CRS.from_epsg(4326), _b.left,_b.bottom,_b.right,_b.top)
-                            else:
-                                _l,_bo,_r,_t = _b.left,_b.bottom,_b.right,_b.top
-                            _geo = {"lat_min":_bo,"lat_max":_t,"lon_min":_l,"lon_max":_r,
-                                    "img_h":_h,"img_w":_w}
-                    except Exception:
-                        pass
+                    _meta = results.get("meta") or {}
+                    _mb = _meta.get("bounds_wgs84")
+                    if _mb and _meta.get("image_height") and _meta.get("image_width"):
+                        _geo = {"lat_min":_mb["south"],"lat_max":_mb["north"],
+                                "lon_min":_mb["west"],"lon_max":_mb["east"],
+                                "img_h":_meta["image_height"],"img_w":_meta["image_width"]}
+                    else:
+                        try:
+                            import rasterio
+                            from rasterio.crs import CRS as _CRS
+                            from rasterio.warp import transform_bounds as _tb
+                            _sat_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "satellite")
+                            _tifs = [f for f in os.listdir(_sat_dir) if f.endswith(".tif")] if os.path.exists(_sat_dir) else []
+                            if _tifs:
+                                with rasterio.open(os.path.join(_sat_dir, _tifs[0])) as _src:
+                                    _b = _src.bounds
+                                    _crs = _src.crs
+                                    _h, _w = _src.height, _src.width
+                                if _crs and not _crs.is_geographic:
+                                    _l,_bo,_r,_t = _tb(_crs, _CRS.from_epsg(4326), _b.left,_b.bottom,_b.right,_b.top)
+                                else:
+                                    _l,_bo,_r,_t = _b.left,_b.bottom,_b.right,_b.top
+                                _geo = {"lat_min":_bo,"lat_max":_t,"lon_min":_l,"lon_max":_r,
+                                        "img_h":_h,"img_w":_w}
+                        except Exception:
+                            pass
+
+                    _half = results.get("grid_size", DEFAULT_GRID_SIZE) / 2  # plot at zone centre
 
                     def _px_to_latlon(row_s, col_s):
-                        lat = _geo["lat_max"] - ((row_s + 25) / _geo["img_h"]) * (_geo["lat_max"] - _geo["lat_min"])
-                        lon = _geo["lon_min"] + ((col_s + 25) / _geo["img_w"]) * (_geo["lon_max"] - _geo["lon_min"])
+                        lat = _geo["lat_max"] - ((row_s + _half) / _geo["img_h"]) * (_geo["lat_max"] - _geo["lat_min"])
+                        lon = _geo["lon_min"] + ((col_s + _half) / _geo["img_w"]) * (_geo["lon_max"] - _geo["lon_min"])
                         return round(lat, 5), round(lon, 5)
 
                     # ── Build Folium map ────────────────────────────
@@ -1195,7 +1271,7 @@ with tab_recs:
                 icon  = icons.get(str(row["dominant_class_label"]), "📌")
                 badge = badge_map.get(str(row["priority"]), "")
                 zcount = int(row["zone_count"])
-                area   = round(zcount * (50 * PIXEL_SIZE_M)**2 / 1e6, 1)
+                area   = round(zcount * results["zone_area_m2"] / 1e6, 1)
                 cost_l = round(float(row.get("est_cost_lakhs", 0)), 1) if has_enrichment else None
 
                 sp_html = ""

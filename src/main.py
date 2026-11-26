@@ -48,6 +48,7 @@ from utils import (
     save_ml_landcover_map, save_fused_map,
     save_recommendation_map, save_rgb_composite,
     save_report, save_summary_statistics, ensure_output_dir,
+    save_run_metadata,
 )
 
 
@@ -296,6 +297,10 @@ def main(satellite_path=None, climate_path=None, worldcover_path=None,
         comparison_stats=comparison_stats,
         use_ml=use_ml,
     )
+    run_meta = save_run_metadata(
+        sat_profile, sat_shape, grid_size, use_ml,
+        satellite_path=satellite_path,
+    )
 
     # ──────────────────────────────────────────────────────────
     # DONE
@@ -318,6 +323,7 @@ def main(satellite_path=None, climate_path=None, worldcover_path=None,
     print()
     print("=" * 65)
     print()
+    return run_meta
 
 
 if __name__ == "__main__":

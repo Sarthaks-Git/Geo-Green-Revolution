@@ -365,6 +365,75 @@ def save_report(zone_df, output_path=None):
     print(f"  💾 Report saved: {output_path}")
 
 
+def compute_raster_geometry(profile, shape):
+    """
+    Work out pixel size (metres), WGS84 bounds and total area from a rasterio profile.
+
+    Projected CRSs (e.g. UTM) are assumed to be in metres. Geographic CRSs
+    (EPSG:4326) are converted with a local degrees→metres approximation.
+    Returns a dict; values are None if the profile has no georeferencing.
+    """
+    import math
+
+    h, w = int(shape[0]), int(shape[1])
+    geo = {"pixel_width_m": None, "pixel_height_m": None,
+           "bounds_wgs84": None, "area_km2": None}
+    transform = profile.get("transform") if profile else None
+    crs = profile.get("crs") if profile else None
+    if transform is None or crs is None:
+        return geo
+    try:
+        from rasterio.transform import array_bounds
+        from rasterio.warp import transform_bounds
+
+        west, south, east, north = array_bounds(h, w, transform)
+        if not crs.is_geographic:
+            west, south, east, north = transform_bounds(crs, "EPSG:4326", west, south, east, north)
+            px_w, px_h = abs(transform.a), abs(transform.e)
+        else:
+            mid_lat = math.radians((south + north) / 2)
+            px_w = abs(transform.a) * 111_320 * math.cos(mid_lat)
+            px_h = abs(transform.e) * 110_574
+        geo.update({
+            "pixel_width_m": round(px_w, 3),
+            "pixel_height_m": round(px_h, 3),
+            "bounds_wgs84": {"west": west, "south": south, "east": east, "north": north},
+            "area_km2": round(h * w * px_w * px_h / 1e6, 2),
+        })
+    except Exception as e:  # never fail the pipeline over metadata
+        print(f"  ⚠ Could not compute raster geometry: {e}")
+    return geo
+
+
+def save_run_metadata(profile, shape, grid_size, use_ml, satellite_path=None,
+                      output_path=None):
+    """
+    Save run metadata (image size, georeferencing, zone grid) as JSON so the
+    dashboard can show real areas and map positions instead of guessing.
+    """
+    import json
+    import datetime
+
+    ensure_output_dir()
+    if output_path is None:
+        output_path = os.path.join(OUTPUT_DIR, "run_metadata.json")
+
+    meta = {
+        "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "satellite_file": os.path.basename(satellite_path) if satellite_path else None,
+        "image_height": int(shape[0]),
+        "image_width": int(shape[1]),
+        "grid_size": int(grid_size),
+        "mode": "ml" if use_ml else "rule-based",
+    }
+    meta.update(compute_raster_geometry(profile, shape))
+
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2)
+    print(f"  💾 Run metadata saved: {output_path}")
+    return meta
+
+
 def save_summary_statistics(classification, ndvi, zone_df, output_path=None,
                             ml_classification=None, ndwi=None,
                             comparison_stats=None, use_ml=False):
