@@ -128,27 +128,29 @@ GeoGreen Revolution/
 ## ⚙️ Installation
 
 ### Prerequisites
-- **Python 3.8+** ([python.org](https://www.python.org/downloads/))
+- **Python 3.10+** ([python.org](https://www.python.org/downloads/))
 - **pip** (comes with Python)
 
-### Step 1: Open Terminal
-```bash
-cd "F:\GeoGreen Revolution"
-```
+### Quick setup (one command)
+| OS | Command |
+|----|---------|
+| Windows | `setup.bat` |
+| macOS / Linux | `bash setup.sh` |
 
-### Step 2: Create Virtual Environment (Recommended)
+Creates `venv/`, installs dependencies, and generates sample data if `data/` is empty
+(`data/` is git-ignored, so a fresh clone has none). See [INSTRUCTIONS.md](INSTRUCTIONS.md).
+
+### Manual setup
 ```bash
+cd GeoGreen                       # the folder you cloned into
 python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # Mac/Linux
-```
-
-### Step 3: Install Dependencies
-```bash
+venv\Scripts\activate             # Windows
+# source venv/bin/activate        # macOS / Linux
 pip install -r requirements.txt
 ```
 
 > All libraries are **free and open-source**. No paid APIs or services needed.
+> OCR support (`requirements-ocr.txt`) is optional and not needed for the dashboard.
 
 ---
 
@@ -188,6 +190,13 @@ python download_data.py
 ---
 
 ## 🚀 How to Run
+
+### Interactive Dashboard (Streamlit)
+```bash
+streamlit run app.py
+```
+Opens at http://localhost:8501 — run the pipeline, browse maps, filter recommendations,
+and analyse uploaded images from the browser.
 
 ### Quick Demo (Sample Data — Recommended First)
 ```bash

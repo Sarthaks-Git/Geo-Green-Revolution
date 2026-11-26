@@ -1,46 +1,51 @@
 # How to Run GeoGreen Revolution
 
-> [!IMPORTANT]
-> **Python is not installed or not found!**
-> You must install Python before running this project.
+Works on **Windows, macOS and Linux**. Needs **Python 3.10+**.
 
-## Step 1: Install Python
-1.  Download Python 3.10+ from [python.org](https://www.python.org/downloads/).
-2.  **CRITICAL:** During installation, check the box **"Add Python to PATH"**.
-3.  Restart your computer or terminal after installation.
+## 1. Install Python
+Download Python 3.10+ from [python.org](https://www.python.org/downloads/).
+On Windows, tick **"Add Python to PATH"** during installation, then reopen your terminal.
 
-## Step 2: Set Up Environment
-Open your terminal (Command Prompt or PowerShell) in the project folder:
-`c:\Users\RAHUL\Desktop\GeoGreen Revolution\GeoGreen Revolution`
+## 2. One-step setup (recommended)
+From the project folder:
 
-Run the following commands:
+| OS | Command |
+|----|---------|
+| Windows | double-click `setup.bat` (or run it from Command Prompt) |
+| macOS / Linux | `bash setup.sh` |
+
+The script creates a `venv/` virtual environment, installs `requirements.txt`, and —
+because `data/` is not stored in git — generates sample data on a fresh clone.
+
+### Manual setup (same thing, step by step)
 ```bash
-# 1. Create a virtual environment
 python -m venv venv
-
-# 2. Activate the environment
-.\venv\Scripts\activate
-
-# 3. Install dependencies
+# Windows:        venv\Scripts\activate
+# macOS / Linux:  source venv/bin/activate
 pip install -r requirements.txt
-
-# 4. Install additional dashboard dependencies
-pip install streamlit easyocr
+python generate_dummy_data.py      # only if data/ is empty
 ```
 
-## Step 3: Run the Project (For Presentation)
-For the best presentation experience, use the **Streamlit Dashboard**:
+## 3. Run it
+**Dashboard (best for presentations):**
 ```bash
 streamlit run app.py
 ```
-This will open a beautiful web interface in your browser.
+Opens at http://localhost:8501.
 
-### Alternative: Run the Standard Pipeline
-If you want to show the backend processing:
+**Command-line pipeline (writes maps + CSV + report into `output/`):**
 ```bash
 python src/main.py
 ```
 
-## Data Check
-Your project already has data in `data/`, so you **do not** need to run `download_data.py`.
-If you ever need fresh sample data, run: `python generate_dummy_data.py`
+## Data
+- `data/` and `output/` are git-ignored. A fresh clone has **no data** — run
+  `python generate_dummy_data.py` (synthetic Sehore data) or follow
+  `python download_data.py` for real Sentinel-2 / WorldCover data.
+- To clear old results: `python clean_up.py`.
+
+## Optional extras
+- **OCR** (`src/ocr_utils.py`, reads coordinates printed on images) is **not** used by the
+  dashboard. Only install it if you need it — it pulls in PyTorch (~2 GB):
+  `pip install -r requirements-ocr.txt`
+- **Tests:** `pip install -r requirements-dev.txt && pytest`

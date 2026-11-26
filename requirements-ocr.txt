@@ -1,0 +1,4 @@
+# OPTIONAL — only needed for src/ocr_utils.py (reading lat/lon printed on images).
+# The dashboard and the pipeline do NOT need this. EasyOCR pulls in PyTorch (~2 GB).
+-r requirements.txt
+easyocr>=1.7.0
