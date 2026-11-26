@@ -331,7 +331,9 @@ def load_results():
 
     if os.path.exists(rec_csv):
         try:
-            df = pd.read_csv(rec_csv)
+            # keep_default_na=False: priority "None" (no intervention) must stay a
+            # string — pandas would otherwise turn it into NaN and drop those zones
+            df = pd.read_csv(rec_csv, keep_default_na=False, na_values=[""])
 
             # ── Enrich with species / schemes / cost / score ──────────
             try:
