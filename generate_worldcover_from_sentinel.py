@@ -18,6 +18,13 @@ Usage:
     python generate_worldcover_from_sentinel.py
 """
 
+import sys as _sys
+# Windows consoles/pipes default to cp1252, which can't print the emoji in our
+# log messages (UnicodeEncodeError). Force UTF-8 and never crash on output.
+for _stream in (_sys.stdout, _sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 import os
 import sys
 import numpy as np

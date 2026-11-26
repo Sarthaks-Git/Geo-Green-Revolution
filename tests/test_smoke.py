@@ -26,7 +26,7 @@ def project(tmp_path_factory):
     subprocess.run([sys.executable, "generate_dummy_data.py"], cwd=dst, env=env,
                    check=True, capture_output=True, timeout=300)
     run = subprocess.run([sys.executable, "src/main.py"], cwd=dst, env=env,
-                         capture_output=True, text=True, timeout=600)
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-3000:]
     return dst
 
@@ -67,7 +67,7 @@ def test_missing_data_exits_with_error(tmp_path):
     dst = tmp_path / "empty"
     shutil.copytree(ROOT, dst, ignore=COPY_IGNORE)
     run = subprocess.run([sys.executable, "src/main.py"], cwd=dst,
-                         capture_output=True, text=True, timeout=120)
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     assert run.returncode == 1
     assert "generate_dummy_data.py" in run.stdout
 
